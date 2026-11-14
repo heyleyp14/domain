@@ -12,11 +12,14 @@ import org.springframework.data.repository.query.Param;
 
 public interface CompraJpaRepository extends JpaRepository<CompraEntity, Long> {
 
+    // The PostgreSQL JDBC driver binds java.time values without a declared type, so a bare
+    // ":desde is null" fails with "could not determine data type of parameter". The cast gives the
+    // parameter an explicit type; H2 accepts both forms, which is why the tests never caught it.
     @Query("""
             select c from CompraEntity c
             where (:proveedorId is null or c.proveedorId = :proveedorId)
-              and (:desde is null or c.fecha >= :desde)
-              and (:hasta is null or c.fecha <= :hasta)
+              and (cast(:desde as LocalDate) is null or c.fecha >= :desde)
+              and (cast(:hasta as LocalDate) is null or c.fecha <= :hasta)
               and (:codigo is null or exists (
                     select 1 from LineaCompraEntity l where l.compra = c and l.codigoProducto = :codigo))
             order by c.fecha desc, c.id desc
@@ -29,8 +32,8 @@ public interface CompraJpaRepository extends JpaRepository<CompraEntity, Long> {
     @Query(value = """
             select c from CompraEntity c
             where (:proveedorId is null or c.proveedorId = :proveedorId)
-              and (:desde is null or c.fecha >= :desde)
-              and (:hasta is null or c.fecha <= :hasta)
+              and (cast(:desde as LocalDate) is null or c.fecha >= :desde)
+              and (cast(:hasta as LocalDate) is null or c.fecha <= :hasta)
               and (:codigo is null or exists (
                     select 1 from LineaCompraEntity l where l.compra = c and l.codigoProducto = :codigo))
             order by c.fecha desc, c.id desc
@@ -38,8 +41,8 @@ public interface CompraJpaRepository extends JpaRepository<CompraEntity, Long> {
             countQuery = """
             select count(c) from CompraEntity c
             where (:proveedorId is null or c.proveedorId = :proveedorId)
-              and (:desde is null or c.fecha >= :desde)
-              and (:hasta is null or c.fecha <= :hasta)
+              and (cast(:desde as LocalDate) is null or c.fecha >= :desde)
+              and (cast(:hasta as LocalDate) is null or c.fecha <= :hasta)
               and (:codigo is null or exists (
                     select 1 from LineaCompraEntity l where l.compra = c and l.codigoProducto = :codigo))
             """)
