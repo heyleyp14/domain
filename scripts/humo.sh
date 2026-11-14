@@ -88,8 +88,22 @@ http_code() {
     return 0
 }
 
+# Descarga un PDF a un archivo y valida código HTTP y cabecera %PDF.
+# Uso: descargar_pdf <url> <token> <archivo>
+# Los PDF son binarios: pasarlos por una variable de bash borra los bytes nulos, y con
+# pipefail un "echo | head" sobre más de 64 KB falla aunque el PDF esté bien.
+descargar_pdf() {
+    local url="$1" token="$2" archivo="$3" code
+    code="$(curl -s -o "$archivo" -w '%{http_code}' -H "Authorization: Bearer $token" "$url")"
+    if [[ "$code" != "200" ]]; then
+        echo "Código esperado: 200, recibido: $code" >&2
+        return 1
+    fi
+    [[ "$(head -c 4 "$archivo")" == "%PDF" ]]
+}
+
 # Verificar dependencias
-for cmd in curl jq pdftotext; do
+for cmd in curl jq pdftotext openssl; do
     if ! command -v "$cmd" &>/dev/null; then
         fail "DEPENDENCIA" "Falta $cmd"
     fi
@@ -106,7 +120,9 @@ log ""
 # ============================================================
 log "--- HU-1: Registro ---"
 VENDEDOR="vendedor-$RANDOM"
-PASS_VENDEDOR="Vendedor123"
+# Clave aleatoria en cada corrida: este usuario recibe el rol ADMIN en HU-3 y no hay endpoint
+# para borrarlo, así que una clave fija y pública dejaría un administrador abierto en el servidor.
+PASS_VENDEDOR="V$(openssl rand -hex 12)"
 
 body=$(http_code 201 POST "$AUTHCORE/api/auth/register" "{\"username\":\"$VENDEDOR\",\"password\":\"$PASS_VENDEDOR\"}") || fail "HU-1 registro" "No se pudo crear usuario"
 echo "$body" | jq -e '.id and .username' >/dev/null || fail "HU-1 registro" "Respuesta inválida: $body"
@@ -149,8 +165,9 @@ TOKEN_ADMIN=$(echo "$body" | jq -r '.token')
 ok "HU-3 admin login (200)"
 
 # Obtener ID del vendedor
-body=$(http_code 200 GET "$AUTHCORE/api/auth/users" "" "Authorization: Bearer $TOKEN_ADMIN") || fail "HU-3 listar usuarios" "No se pudo listar usuarios"
-VENDEDOR_ID=$(echo "$body" | jq -r --arg u "$VENDEDOR" '.[] | select(.username==$u) | .id')
+# La lista es paginada: { total, pagina, tamano, totalPaginas, usuarios: [...] }
+body=$(http_code 200 GET "$AUTHCORE/api/auth/users?tamano=100" "" "Authorization: Bearer $TOKEN_ADMIN") || fail "HU-3 listar usuarios" "No se pudo listar usuarios"
+VENDEDOR_ID=$(echo "$body" | jq -r --arg u "$VENDEDOR" '.usuarios[] | select(.username==$u) | .id')
 [[ -n "$VENDEDOR_ID" && "$VENDEDOR_ID" != "null" ]] || fail "HU-3 ID vendedor" "No se encontró ID del vendedor"
 ok "HU-3 listar usuarios (200)"
 
@@ -159,8 +176,8 @@ http_code 204 POST "$AUTHCORE/api/auth/users/$VENDEDOR_ID/roles" '{"role":"ADMIN
 ok "HU-3 asignar ADMIN (204)"
 
 # Verificar que aparece en la lista con el rol
-body=$(http_code 200 GET "$AUTHCORE/api/auth/users" "" "Authorization: Bearer $TOKEN_ADMIN") || fail "HU-3 verificar rol" "No se pudo listar usuarios tras asignar"
-echo "$body" | jq -e --arg u "$VENDEDOR" '.[] | select(.username==$u) | .roles[] | select(.=="ADMIN")' >/dev/null || fail "HU-3 verificar rol" "Rol ADMIN no aparece en lista"
+body=$(http_code 200 GET "$AUTHCORE/api/auth/users?tamano=100" "" "Authorization: Bearer $TOKEN_ADMIN") || fail "HU-3 verificar rol" "No se pudo listar usuarios tras asignar"
+echo "$body" | jq -e --arg u "$VENDEDOR" '.usuarios[] | select(.username==$u) | .roles[] | select(.=="ADMIN")' >/dev/null || fail "HU-3 verificar rol" "Rol ADMIN no aparece en lista"
 ok "HU-3 rol ADMIN visible en lista"
 
 # USER intentando asignar rol -> 403
@@ -283,9 +300,9 @@ fi
 ok "HU-9 stock insuficiente (409, stock intacto)"
 
 # PDF de la factura
-body=$(http_code 200 GET "$DOMAIN/api/facturas/$NUMERO_FACTURA/pdf" "" "Authorization: Bearer $TOKEN_VENDEDOR" -H "Accept: application/pdf") || fail "HU-9 PDF" "No se pudo descargar PDF"
-# Verificar que empieza con %PDF
-echo "$body" | head -c 5 | grep -q "%PDF" || fail "HU-9 PDF contenido" "PDF no empieza con %PDF"
+PDF_TMP=$(mktemp --suffix=.pdf)
+descargar_pdf "$DOMAIN/api/facturas/$NUMERO_FACTURA/pdf" "$TOKEN_VENDEDOR" "$PDF_TMP" || { rm -f "$PDF_TMP"; fail "HU-9 PDF" "No se pudo descargar el PDF o no empieza con %PDF"; }
+rm -f "$PDF_TMP"
 ok "HU-9 PDF factura (%PDF)"
 
 # ADMIN anula con motivo (POST /api/facturas/{numero}/anulacion)
@@ -315,7 +332,8 @@ ok "HU-9 USER anular (403)"
 log "--- HU-10: Compras ---"
 
 # Registrar compra
-FECHA_HOY=$(date '+%Y-%m-%d')
+# El servidor valida las fechas en hora de Bogotá; en una EC2 (UTC) "date" adelanta el día desde las 19:00.
+FECHA_HOY=$(TZ=America/Bogota date '+%Y-%m-%d')
 body=$(http_code 201 POST "$DOMAIN/api/compras" "{\"proveedorId\":$PROVEEDOR_ID,\"fecha\":\"$FECHA_HOY\",\"items\":[{\"codigo\":\"$PRODUCTO_VENTA_COD\",\"cantidad\":5,\"precioCompra\":30000}]}" "Authorization: Bearer $TOKEN_ADMIN") || fail "HU-10 compra" "Compra falló"
 CODIGO_COMPRA=$(echo "$body" | jq -r '.codigo')
 [[ -n "$CODIGO_COMPRA" && "$CODIGO_COMPRA" != "null" ]] || fail "HU-10 código compra" "Código de compra vacío"
@@ -329,8 +347,15 @@ if [[ "$STOCK_TRAS_COMPRA" -ne $((STOCK_INICIAL + 5)) ]]; then
 fi
 ok "HU-10 stock incrementado ($STOCK_TRAS_COMPRA)"
 
+# Filtros de fecha: en PostgreSQL un parámetro de fecha sin tipo daba 500 (H2 no lo detecta)
+body=$(http_code 200 GET "$DOMAIN/api/compras?desde=$FECHA_HOY&hasta=$FECHA_HOY&producto=$PRODUCTO_VENTA_COD" "" "Authorization: Bearer $TOKEN_ADMIN") || fail "HU-10 filtro fechas" "Listar compras con desde/hasta no dio 200"
+echo "$body" | jq -e --arg c "$CODIGO_COMPRA" '.compras[] | select(.codigo==$c)' >/dev/null || fail "HU-10 filtro fechas" "La compra de hoy no aparece al filtrar por fecha"
+body=$(http_code 200 GET "$DOMAIN/api/compras?desde=2000-01-01&hasta=2000-01-02" "" "Authorization: Bearer $TOKEN_ADMIN") || fail "HU-10 filtro fechas" "Rango sin compras no dio 200"
+[[ "$(echo "$body" | jq -r '.total')" == "0" ]] || fail "HU-10 filtro fechas" "Un rango sin compras devolvió resultados"
+ok "HU-10 filtro por fechas (200)"
+
 # Fecha futura -> 400
-FECHA_FUTURA=$(date -d '+1 day' '+%Y-%m-%d')
+FECHA_FUTURA=$(TZ=America/Bogota date -d '+1 day' '+%Y-%m-%d')
 http_code 400 POST "$DOMAIN/api/compras" "{\"proveedorId\":$PROVEEDOR_ID,\"fecha\":\"$FECHA_FUTURA\",\"items\":[{\"codigo\":\"$PRODUCTO_VENTA_COD\",\"cantidad\":1,\"precioCompra\":10000}]}" "Authorization: Bearer $TOKEN_ADMIN" >/dev/null || fail "HU-10 fecha futura" "Fecha futura no dio 400"
 ok "HU-10 fecha futura (400)"
 
@@ -391,8 +416,9 @@ echo "$body" | jq -e '.fecha' >/dev/null || fail "HU-12 fecha" "Sin fecha en rep
 ok "HU-12 reporte diario (200)"
 
 # PDF del reporte
-body=$(http_code 200 GET "$DOMAIN/api/reportes/ventas-diarias/pdf?fecha=$FECHA_HOY" "" "Authorization: Bearer $TOKEN_ADMIN" -H "Accept: application/pdf") || fail "HU-12 PDF reporte" "PDF reporte falló"
-echo "$body" | head -c 5 | grep -q "%PDF" || fail "HU-12 PDF contenido" "PDF reporte no empieza con %PDF"
+PDF_TMP=$(mktemp --suffix=.pdf)
+descargar_pdf "$DOMAIN/api/reportes/ventas-diarias/pdf?fecha=$FECHA_HOY" "$TOKEN_ADMIN" "$PDF_TMP" || { rm -f "$PDF_TMP"; fail "HU-12 PDF reporte" "No se pudo descargar el PDF del reporte o no empieza con %PDF"; }
+rm -f "$PDF_TMP"
 ok "HU-12 PDF reporte (%PDF)"
 
 # Fecha inválida -> 400
@@ -414,21 +440,25 @@ TOTAL_JSON=$(echo "$body" | jq -r '.total')
 
 # Extraer total del PDF (formato colombiano: 119.000,00)
 PDF_TMP=$(mktemp --suffix=.pdf)
-http_code 200 GET "$DOMAIN/api/facturas/$NUMERO_FACTURA/pdf" "" "Authorization: Bearer $TOKEN_ADMIN" -H "Accept: application/pdf" > "$PDF_TMP"
+descargar_pdf "$DOMAIN/api/facturas/$NUMERO_FACTURA/pdf" "$TOKEN_ADMIN" "$PDF_TMP" || { rm -f "$PDF_TMP"; fail "RNF-09 PDF" "No se pudo descargar el PDF de la factura"; }
 TEXTO_PDF=$(pdftotext "$PDF_TMP" -)
 rm -f "$PDF_TMP"
 
-# Buscar el total en el PDF (línea que dice "Total:")
-TOTAL_PDF_COLOMBIANO=$(echo "$TEXTO_PDF" | grep -E 'Total:' | sed -E 's/.*Total:[^0-9]*([0-9\.,]+).*/\1/')
-# Convertir formato colombiano (119.000,00) a formato JSON (119000.00)
-TOTAL_PDF_NORMALIZADO=$(echo "$TOTAL_PDF_COLOMBIANO" | sed 's/\.//g' | sed 's/,/./')
+# La factura imprime "Total" y el monto en celdas separadas, así que se busca el monto exacto:
+# el total del JSON (2380.00) se convierte a formato colombiano (2.380,00) y debe aparecer en el PDF.
+TOTAL_FIJO=$(LC_ALL=C printf '%.2f' "$TOTAL_JSON")
+ENTERO=$(cut -d. -f1 <<<"$TOTAL_FIJO")
+DECIMALES=$(cut -d. -f2 <<<"$TOTAL_FIJO")
+ESPERADO="$(sed -E ':a;s/([0-9])([0-9]{3})($|\.)/\1.\2\3/;ta' <<<"$ENTERO"),$DECIMALES"
+TOTAL_PDF_COLOMBIANO=$(grep -oF -- "$ESPERADO" <<<"$TEXTO_PDF" | head -n1 || true)
+TOTAL_PDF_NORMALIZADO=$(sed 's/\.//g; s/,/./' <<<"$TOTAL_PDF_COLOMBIANO")
 
 log "Total JSON: $TOTAL_JSON"
 log "Total PDF (colombiano): $TOTAL_PDF_COLOMBIANO"
 log "Total PDF (normalizado): $TOTAL_PDF_NORMALIZADO"
 
 # Comparar
-if [[ "$TOTAL_JSON" == "$TOTAL_PDF_NORMALIZADO" ]]; then
+if [[ -n "$TOTAL_PDF_COLOMBIANO" && "$TOTAL_FIJO" == "$TOTAL_PDF_NORMALIZADO" ]]; then
     ok "RNF-09 total JSON ($TOTAL_JSON) == total PDF ($TOTAL_PDF_COLOMBIANO)"
 else
     fail "RNF-09 consistencia" "Total JSON ($TOTAL_JSON) != total PDF normalizado ($TOTAL_PDF_NORMALIZADO)"

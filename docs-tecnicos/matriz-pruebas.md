@@ -8,7 +8,7 @@ copiado **textual**, con la prueba que lo demuestra. Total: **61 criterios** · 
 | Conjunto | Comando (desde `domain/`) | Resultado |
 |---|---|---|
 | Domain: unitarias, casos de uso, contrato (memoria y JPA), REST, concurrencia, PDF, JWT, ArchUnit | `mvn -B verify` | todas las pruebas, 0 fallas, 0 errores |
-| Punta a punta HU-1 a HU-12 con los servicios reales | `./scripts/humo.sh` | 50 pasos OK, código 0 |
+| Punta a punta HU-1 a HU-12 con los servicios reales | `./scripts/humo.sh` | 51 pasos OK, código 0 |
 | Criterios de AuthCore que requieren mirar la base y los logs | `./scripts/verificar-authcore.sh` | 9 OK, 0 fallas, 5 brechas D2 |
 | Rendimiento de búsqueda (RNF-07) | `./scripts/rendimiento.sh` | Percentil 95: 0,065 s con 5.000 productos |
 | Rutas documentadas (RNF-14) | `python3 -I scripts/verificar-openapi.py` | 20 de 20 |
@@ -127,7 +127,7 @@ Las pruebas de interfaz (Vitest) están en `frontend/src/**/*.test.tsx`: una por
 | 2 | Al confirmar la compra, el stock de cada producto aumenta en la cantidad adquirida. | domain (JUnit): CompraServiceTest.aumentaStock, ProductoTest.reponer; humo.sh: «HU-10 stock incrementado» | **Cubierto** |  |
 | 3 | El sistema guarda la fecha y el proveedor de cada compra para su consulta posterior. | domain (JUnit): CompraServiceTest.guardaDatos, consulta; CompraRepositoryContractTest.guardaYRecuperaConSusLineas | **Cubierto** |  |
 | 4 | Técnico: la compra es todo o nada (compra y aumentos de stock en una sola transacción). La fecha es opcional (hoy por defecto) y no puede ser futura; un producto no se repite en la misma compra; cantidad entre 1 y 100.000 y precio de compra mayor que cero (400). Código de compra CMP-NNNNNN. | domain (JUnit): CompraServiceTest.todoONada, fechas; CompraTest.validaReglas, lineaValida, codigo; humo.sh: «HU-10 fecha futura» | **Cubierto** |  |
-| 5 | Técnico: el proveedor y los productos deben existir (404) y los productos estar activos (409). Registrar y consultar compras (por código o con filtros de proveedor, rango de fechas y producto) son solo del rol ADMIN (403 para los demás). | domain (JUnit): CompraServiceTest.validaProveedorYProductos, permisos, listaYFiltra; CompraRepositoryContractTest.buscaConFiltrosYOrdenaDeLaMasRecienteALaMasAntigua; humo.sh: «HU-10 USER compra» | **Cubierto** |  |
+| 5 | Técnico: el proveedor y los productos deben existir (404) y los productos estar activos (409). Registrar y consultar compras (por código o con filtros de proveedor, rango de fechas y producto) son solo del rol ADMIN (403 para los demás). | domain (JUnit): CompraServiceTest.validaProveedorYProductos, permisos, listaYFiltra; CompraRepositoryContractTest.buscaConFiltrosYOrdenaDeLaMasRecienteALaMasAntigua; humo.sh: «HU-10 filtro por fechas», «HU-10 USER compra» | **Cubierto** | El contrato JPA corre sobre H2, que no detectó que en PostgreSQL los filtros `desde`/`hasta` daban 500; por eso «HU-10 filtro por fechas» se verifica en humo.sh contra la base real. |
 
 ### HU-11 · Comparar los precios de un mismo producto entre distintos proveedores (Domain service)
 
