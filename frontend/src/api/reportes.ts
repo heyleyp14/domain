@@ -1,4 +1,4 @@
-import { apiGet, apiGetPdf } from './client'
+import { apiGet, apiGetArchivo, apiGetPdf } from './client'
 import type { ReporteDiarioResponse, TendenciaVentasResponse } from './domain'
 
 const consulta = (fecha: string) => `?fecha=${encodeURIComponent(fecha)}`
@@ -24,4 +24,9 @@ export function tendenciaVentas(dias: number): Promise<TendenciaVentasResponse> 
 
 export function pdfReporteDiario(fecha: string) {
   return apiGetPdf(`/reportes/ventas-diarias/pdf${consulta(fecha)}`)
+}
+
+/** Mismo reporte del día en XML, para integrarlo con otros sistemas. */
+export function xmlReporteDiario(fecha: string) {
+  return apiGetArchivo(`/reportes/ventas-diarias/xml${consulta(fecha)}`, 'application/xml', 'reporte-ventas.xml')
 }

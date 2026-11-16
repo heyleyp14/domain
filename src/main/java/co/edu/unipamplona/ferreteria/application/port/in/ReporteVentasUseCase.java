@@ -15,6 +15,9 @@ public interface ReporteVentasUseCase {
 
     DocumentoPdf pdf(Actor actor, String fecha);
 
+    /** El mismo reporte que {@link #pdf(Actor, String)}, en XML para integrarlo con otros sistemas. */
+    DocumentoXml xml(Actor actor, String fecha);
+
     /** Ventas por día de los últimos {@code dias} días (1 a 90), terminando hoy en hora de Bogotá. */
     TendenciaVentas tendencia(Actor actor, int dias);
 }

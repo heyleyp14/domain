@@ -47,9 +47,10 @@ public class CompraController {
     @GetMapping
     public ComprasR listar(@RequestParam(required = false) Long proveedorId, @RequestParam(required = false) String desde,
                            @RequestParam(required = false) String hasta, @RequestParam(required = false) String producto,
+                           @RequestParam(required = false) String codigo,
                            @RequestParam(defaultValue = "1") int pagina,
                            @RequestParam(defaultValue = "20") int tamano) {
         return ComprasR.de(compras.listar(ActorActual.obtener(),
-                new ConsultarComprasQuery(proveedorId, desde, hasta, producto), Paginacion.de(pagina, tamano)));
+                new ConsultarComprasQuery(proveedorId, desde, hasta, producto, codigo), Paginacion.de(pagina, tamano)));
     }
 }

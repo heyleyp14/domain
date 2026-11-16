@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Download } from 'lucide-react'
+import { Download, FileCode2 } from 'lucide-react'
 import type { ReporteDiarioResponse } from '../api/domain'
-import { pdfReporteDiario, reporteDiario } from '../api/reportes'
+import { pdfReporteDiario, reporteDiario, xmlReporteDiario } from '../api/reportes'
 import { CampoTexto } from '../components/Campo'
 import { MensajeError } from '../components/FormFields'
 import { Paginador } from '../components/Paginador'
@@ -30,6 +30,8 @@ export function ReporteDiario() {
   const [respuesta, setRespuesta] = useState<{ clave: string; r?: ReporteDiarioResponse; error?: string } | null>(null)
   const [descargando, setDescargando] = useState(false)
   const [errorPdf, setErrorPdf] = useState<string | null>(null)
+  const [descargandoXml, setDescargandoXml] = useState(false)
+  const [errorXml, setErrorXml] = useState<string | null>(null)
   const valida = FECHA.test(fechaUrl)
   const clave = `${fechaUrl}|${paginaProductos}|${paginaFacturas}`
 
@@ -73,6 +75,18 @@ export function ReporteDiario() {
     }
   }
 
+  const descargarXml = async () => {
+    setDescargandoXml(true)
+    setErrorXml(null)
+    try {
+      guardarArchivo(await xmlReporteDiario(fechaUrl))
+    } catch (e) {
+      setErrorXml(e instanceof Error ? e.message : 'No se pudo descargar el XML')
+    } finally {
+      setDescargandoXml(false)
+    }
+  }
+
   return (
     <section className="flex flex-col gap-5">
       <header className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
@@ -81,10 +95,16 @@ export function ReporteDiario() {
           <p className="text-sm text-muted-foreground">Totales, productos y facturas del día.</p>
         </div>
         {reporte && (
-          <Button type="button" variant="secondary" className="min-h-[44px]" onClick={() => void descargar()} disabled={descargando}>
-            <Download className="h-4 w-4" aria-hidden="true" />
-            {descargando ? 'Descargando...' : 'Descargar PDF'}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" variant="secondary" className="min-h-[44px]" onClick={() => void descargar()} disabled={descargando}>
+              <Download className="h-4 w-4" aria-hidden="true" />
+              {descargando ? 'Descargando...' : 'Descargar PDF'}
+            </Button>
+            <Button type="button" variant="outline" className="min-h-[44px]" onClick={() => void descargarXml()} disabled={descargandoXml}>
+              <FileCode2 className="h-4 w-4" aria-hidden="true" />
+              {descargandoXml ? 'Descargando...' : 'Descargar XML'}
+            </Button>
+          </div>
         )}
       </header>
 
@@ -105,7 +125,7 @@ export function ReporteDiario() {
         </>
       )}
       {!valida && <p className="text-sm text-muted-foreground">Seleccione una fecha.</p>}
-      <MensajeError mensaje={actual?.error ?? errorPdf} />
+      <MensajeError mensaje={actual?.error ?? errorPdf ?? errorXml} />
 
       {reporte && (
         <Card role="region" aria-label={`Reporte del ${reporte.fecha}`} className="flex flex-col gap-4 p-4">
@@ -202,7 +222,7 @@ export function ReporteDiario() {
                     {reporte.facturas.map(f => (
                       <tr key={f.numero} className={cn(f.anulada && 'opacity-60')}>
                         <td className="px-3 py-2">
-                          <Link to={`/facturas?numero=${encodeURIComponent(f.numero)}`} className="font-medium">{f.numero}</Link>
+                          <Link to={`/facturas/${encodeURIComponent(f.numero)}`} className="font-medium">{f.numero}</Link>
                         </td>
                         <td className="px-3 py-2">{HORA.format(new Date(f.fecha))}</td>
                         <td className="px-3 py-2">{f.cliente}</td>

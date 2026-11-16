@@ -4,7 +4,9 @@ import co.edu.unipamplona.ferreteria.application.port.in.DocumentoPdf;
 import co.edu.unipamplona.ferreteria.application.port.in.VentaUseCase;
 import co.edu.unipamplona.ferreteria.application.port.in.command.EmitirFacturaCommand;
 import co.edu.unipamplona.ferreteria.application.port.in.command.ItemVentaCommand;
+import co.edu.unipamplona.ferreteria.application.port.out.Paginacion;
 import co.edu.unipamplona.ferreteria.infrastructure.adapters.in.rest.dto.Peticiones;
+import co.edu.unipamplona.ferreteria.infrastructure.adapters.in.rest.dto.Respuestas.BusquedaFacturasR;
 import co.edu.unipamplona.ferreteria.infrastructure.adapters.in.rest.dto.Respuestas.FacturaR;
 import java.util.List;
 import org.springframework.http.ContentDisposition;
@@ -17,6 +19,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -37,6 +40,14 @@ public class FacturaController {
                 : p.items().stream().map(i -> new ItemVentaCommand(i == null ? null : i.codigo(), i == null ? null : i.cantidad())).toList();
         return FacturaR.de(ventas.emitir(ActorActual.obtener(),
                 new EmitirFacturaCommand(p.clienteNombre(), p.clienteDireccion(), p.clienteTelefono(), items)));
+    }
+
+    /** Listado de facturas: sin `q` devuelve todas; con `q` filtra por número o cliente. */
+    @GetMapping
+    public BusquedaFacturasR buscar(@RequestParam(required = false) String q,
+                                    @RequestParam(defaultValue = "1") int pagina,
+                                    @RequestParam(defaultValue = "20") int tamano) {
+        return BusquedaFacturasR.de(ventas.buscar(ActorActual.obtener(), q, Paginacion.de(pagina, tamano)));
     }
 
     @GetMapping("/{numero}")

@@ -83,6 +83,13 @@ public class VentaService implements VentaUseCase {
     }
 
     @Override
+    public Pagina<Factura> buscar(Actor actor, String texto, Paginacion paginacion) {
+        acceso.asegurarUsuario(actor);
+        String filtro = texto == null ? "" : texto.trim();
+        return facturas.buscar(filtro, paginacion);
+    }
+
+    @Override
     public Factura anular(Actor actor, String numero, String motivo) {
         acceso.asegurarAdmin(actor, "anular facturas");
         Validacion.exigir("número de factura", numero, "motivo", motivo);

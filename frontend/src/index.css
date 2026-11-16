@@ -123,6 +123,10 @@ a:hover { text-decoration: underline; }
 ::selection { background: color-mix(in srgb, var(--hue) 30%, var(--surface)); color: var(--text); }
 :focus-visible { outline: none; box-shadow: var(--focus); border-radius: var(--radius-control); }
 input, select, textarea { font: inherit; color: inherit; }
+/* Quantities are typed and adjusted with the +/− buttons: hide the native number spinners. */
+input[type="number"] { appearance: textfield; -moz-appearance: textfield; }
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 table { border-collapse: collapse; width: 100%; }
 .numero, .num { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

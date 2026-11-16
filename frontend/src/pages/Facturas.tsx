@@ -1,137 +1,98 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { FileSearch } from 'lucide-react'
-import { ApiError } from '../api/client'
-import type { FacturaResponse } from '../api/domain'
-import { anularFactura, obtenerFactura } from '../api/ventas'
-import { useAuth } from '../auth/useAuth'
-import { CampoArea, CampoTexto } from '../components/Campo'
-import { FacturaDetalle } from '../components/FacturaDetalle'
-import { MensajeError } from '../components/FormFields'
-import { Button } from '../components/ui/button'
-import { Card } from '../components/ui/card'
-import { usePaginaUrl } from '../hooks/usePaginaUrl'
+import type { BusquedaFacturasResponse } from '@/api/domain'
+import { buscarFacturas } from '@/api/ventas'
+import { useAuth } from '@/auth/useAuth'
+import { CampoTexto } from '@/components/Campo'
+import { MensajeError } from '@/components/FormFields'
+import { Paginador } from '@/components/Paginador'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { useDebounce } from '@/hooks/useDebounce'
+import { usePaginaUrl } from '@/hooks/usePaginaUrl'
+import { formatearPesos } from '@/lib/formato'
+import { cn } from '@/lib/utils'
 
 const NUMERO = /^FAC-\d{4}-\d{6}$/
+const TAMANO = 20
 
-/** Cancellation form (ADMIN): the reason is mandatory, 5 to 300 characters (Factura.java). */
-function Anulacion({ factura, onAnulada, onCancelar }: {
-  factura: FacturaResponse
-  onAnulada: (f: FacturaResponse) => void
-  onCancelar: () => void
-}) {
-  const [motivo, setMotivo] = useState('')
-  const [errorMotivo, setErrorMotivo] = useState<string | undefined>()
-  const [error, setError] = useState<string | null>(null)
-  const [enviando, setEnviando] = useState(false)
-
-  const enviar = async (e: FormEvent) => {
-    e.preventDefault()
-    setError(null)
-    const texto = motivo.trim()
-    if (texto.length < 5 || texto.length > 300) {
-      setErrorMotivo('Escriba el motivo, entre 5 y 300 caracteres')
-      return
-    }
-    setEnviando(true)
-    try {
-      onAnulada(await anularFactura(factura.numero, texto))
-    } catch (err) {
-      if (err instanceof ApiError && err.status === 400 && /motivo/i.test(err.message)) setErrorMotivo(err.message)
-      else setError(err instanceof Error ? err.message : 'No se pudo anular la factura')
-    } finally {
-      setEnviando(false)
-    }
-  }
-
-  return (
-    <form onSubmit={enviar} noValidate aria-label={`Anular ${factura.numero}`}
-      className="flex flex-col gap-4 rounded-lg border border-border bg-card p-4">
-      <div className="flex flex-col gap-1">
-        <h3 className="text-base font-semibold">¿Anular la factura {factura.numero}?</h3>
-        <p className="text-sm text-muted-foreground">
-          La factura queda ANULADA, el stock de cada producto vuelve al inventario y deja de sumar en el reporte
-          diario. Esta acción no se puede deshacer.
-        </p>
-      </div>
-      <CampoArea id="motivo-anulacion" label="Motivo de la anulación" value={motivo} error={errorMotivo}
-        rows={3} maxLength={300} autoFocus
-        onChange={e => { setMotivo(e.target.value); setErrorMotivo(undefined) }} />
-      <MensajeError mensaje={error} />
-      <div className="flex flex-wrap gap-2">
-        <Button type="submit" variant="destructive" disabled={enviando}>{enviando ? 'Anulando...' : 'Anular factura'}</Button>
-        <Button type="button" variant="secondary" onClick={onCancelar} disabled={enviando}>Cancelar</Button>
-      </div>
-    </form>
-  )
-}
+const FECHA_HORA = new Intl.DateTimeFormat('es-CO', {
+  dateStyle: 'short',
+  timeStyle: 'short',
+  timeZone: 'America/Bogota',
+})
 
 /**
- * Invoices (HU-9): look up an invoice by its number, see it, download its PDF and, for ADMIN, cancel it.
- * The server has no invoice list; the daily report (T3.8) lists the invoices of a day and links here.
- * The number travels in the URL (?numero=FAC-...), so a link opens the invoice directly.
+ * Invoices (HU-9): list every invoice, filter it while typing by number or customer, and open one.
+ * The filter (`q`) and the page travel in the URL. Opening an invoice navigates to its own page
+ * (`/facturas/:numero`), where the detail and the PDF preview live.
  */
 export function Facturas() {
   const { hasRole } = useAuth()
   const esAdmin = hasRole('ADMIN')
-  const [params, setParams] = useSearchParams()
-  const lineasPag = usePaginaUrl('paginaLineas')
+  const navigate = useNavigate()
+  const { params, pagina: paginaLista, actualizar: actualizarLista, irAPagina: irAPaginaLista } = usePaginaUrl('pagina')
+
+  const q = (params.get('q') ?? '').trim()
   const numero = (params.get('numero') ?? '').trim().toUpperCase()
 
-  const [texto, setTexto] = useState(numero)
-  const [errorNumero, setErrorNumero] = useState<string | undefined>()
-  const [respuesta, setRespuesta] = useState<{ numero: string; factura?: FacturaResponse; error?: string } | null>(null)
-  const [anulando, setAnulando] = useState(false)
-  const [aviso, setAviso] = useState<string | null>(null)
+  const [texto, setTexto] = useState(q)
+  const [lista, setLista] = useState<{ clave: string; r?: BusquedaFacturasResponse; error?: string } | null>(null)
+
+  const debounced = useDebounce(texto.trim(), 300)
+  const claveLista = `${q}|${paginaLista}`
 
   useEffect(() => {
-    if (!numero) return
+    if (debounced === q) return
+    actualizarLista({ q: debounced || null, pagina: null }, true)
+  }, [debounced, q, actualizarLista])
+
+  useEffect(() => {
     let vigente = true
-    obtenerFactura(numero)
-      .then(factura => vigente && setRespuesta({ numero, factura }))
-      .catch(e => vigente && setRespuesta({ numero, error: e instanceof Error ? e.message : 'No se pudo consultar la factura' }))
+    buscarFacturas(q, paginaLista, TAMANO)
+      .then(r => {
+        if (!vigente) return
+        if (r.totalPaginas > 0 && paginaLista > r.totalPaginas) {
+          irAPaginaLista(r.totalPaginas, true)
+          return
+        }
+        setLista({ clave: claveLista, r })
+      })
+      .catch(e => vigente && setLista({
+        clave: claveLista,
+        error: e instanceof Error ? e.message : 'No se pudieron listar las facturas',
+      }))
     return () => {
       vigente = false
     }
-  }, [numero])
+  }, [q, paginaLista, claveLista, irAPaginaLista])
 
-  const actual = numero && respuesta?.numero === numero ? respuesta : null
-  const cargando = Boolean(numero) && !actual
+  const actualLista = lista?.clave === claveLista ? lista : null
+  const cargando = !actualLista
 
-  const buscar = (e: FormEvent) => {
+  const enviar = (e: FormEvent) => {
     e.preventDefault()
     const n = texto.trim().toUpperCase()
-    if (!NUMERO.test(n)) {
-      setErrorNumero('Escriba el número completo, por ejemplo FAC-2026-000001')
-      return
-    }
-    setAviso(null)
-    setAnulando(false)
-    setParams({ numero: n })
+    if (NUMERO.test(n)) navigate(`/facturas/${encodeURIComponent(n)}`)
   }
 
   const limpiar = () => {
     setTexto('')
-    setErrorNumero(undefined)
-    setRespuesta(null)
-    setAviso(null)
-    setAnulando(false)
-    setParams({})
+    actualizarLista({ pagina: null })
   }
 
-  const alAnular = (f: FacturaResponse) => {
-    setRespuesta({ numero: f.numero, factura: f })
-    setAnulando(false)
-    setAviso(`Factura ${f.numero} anulada; el stock de sus productos volvió al inventario.`)
-  }
+  if (numero) return <Navigate to={`/facturas/${encodeURIComponent(numero)}`} replace />
 
-  const factura = actual?.factura
+  const puedeLimpiar = Boolean(texto || q)
   return (
     <section className="flex flex-col gap-5">
       <header className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Facturas</h1>
-          <p className="text-sm text-muted-foreground">Consulta por número, revisa el detalle y descarga el PDF.</p>
+          <p className="text-sm text-muted-foreground">
+            Todas las facturas, de la más reciente a la más antigua. Filtra mientras escribes y abre el detalle.
+          </p>
         </div>
         {esAdmin && (
           <Button asChild variant="outline" className="min-h-[44px]">
@@ -141,29 +102,31 @@ export function Facturas() {
       </header>
 
       <Card className="p-4">
-        <form role="search" onSubmit={buscar} noValidate className="flex flex-col gap-3 sm:flex-row sm:items-end">
-          <CampoTexto id="numero-factura" label="Número de factura" className="flex-1" value={texto}
-            error={errorNumero} placeholder="FAC-2026-000001" autoFocus autoComplete="off" maxLength={20}
-            onChange={e => { setTexto(e.target.value.toUpperCase()); setErrorNumero(undefined) }} />
-          <div className="flex gap-2">
-            <Button type="submit" className="min-h-[44px]">Buscar</Button>
-            {(numero || texto) && (
+        <form role="search" onSubmit={enviar} noValidate className="flex flex-col gap-3 sm:flex-row sm:items-start">
+          <CampoTexto
+            id="buscar-factura"
+            label="Buscar factura"
+            type="search"
+            placeholder="Número o cliente"
+            ayuda="El listado se filtra mientras escribes. Enter abre la factura si el número está completo."
+            value={texto}
+            autoFocus
+            className="flex-1"
+            onChange={e => setTexto(e.target.value)}
+          />
+          <div className="flex gap-2 sm:pt-7">
+            {puedeLimpiar && (
               <Button type="button" variant="ghost" onClick={limpiar} className="min-h-[44px]">Limpiar</Button>
             )}
           </div>
         </form>
       </Card>
 
-      {aviso && (
-        <p role="status" className="rounded-lg border border-border bg-[var(--pill-positive-bg)] px-4 py-3 text-sm text-[var(--pill-positive-ink)]">
-          {aviso}
-        </p>
-      )}
-      <MensajeError mensaje={actual?.error ?? null} />
+      <MensajeError mensaje={actualLista?.error ?? null} />
 
       {cargando && (
         <>
-          <p className="sr-only">Buscando factura...</p>
+          <p className="sr-only">Cargando facturas...</p>
           <Card className="p-4" aria-hidden="true">
             <div className="skeleton h-6 w-48" />
             <div className="skeleton mt-4 h-40 w-full" />
@@ -171,29 +134,75 @@ export function Facturas() {
         </>
       )}
 
-      {!numero && (
-        <Card className="flex flex-col items-center gap-2 px-4 py-12 text-center">
-          <FileSearch className="h-8 w-8 text-muted-foreground" aria-hidden="true" />
-          <p className="text-sm font-medium">Busca una factura para ver su detalle</p>
-          <p className="max-w-md text-sm text-muted-foreground">
-            Escribe el número completo, por ejemplo FAC-2026-000001. Las facturas de un día aparecen en el reporte diario.
-          </p>
-        </Card>
-      )}
-
-      {factura && (
-        <FacturaDetalle
-          factura={factura}
-          pagina={lineasPag.pagina}
-          onCambiarPagina={n => lineasPag.irAPagina(n)}
-          acciones={esAdmin && factura.estado === 'EMITIDA' && !anulando && (
-            <Button type="button" variant="destructive" onClick={() => { setAviso(null); setAnulando(true) }}>
-              Anular factura
-            </Button>
+      {actualLista?.r && (
+        <>
+          {actualLista.r.total === 0 ? (
+            <Card className="flex flex-col items-center gap-2 px-4 py-12 text-center">
+              <FileSearch className="h-8 w-8 text-muted-foreground" aria-hidden="true" />
+              <p className="text-sm font-medium">
+                {q ? 'No se encontraron facturas' : 'Aún no hay facturas registradas'}
+              </p>
+              <p className="max-w-md text-sm text-muted-foreground">
+                {q
+                  ? 'Prueba con otro número o con el nombre del cliente.'
+                  : 'Emite la primera venta desde el punto de venta para verla aquí.'}
+              </p>
+            </Card>
+          ) : (
+            <Card className="overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm" aria-label="Listado de facturas">
+                  <thead className="border-b border-border bg-muted/40 text-left text-xs uppercase tracking-wide text-muted-foreground">
+                    <tr>
+                      <th scope="col" className="px-4 py-3 font-medium">Número</th>
+                      <th scope="col" className="px-4 py-3 font-medium">Fecha y hora</th>
+                      <th scope="col" className="px-4 py-3 font-medium">Cliente</th>
+                      <th scope="col" className="px-4 py-3 font-medium">Vendedor</th>
+                      <th scope="col" className="px-4 py-3 text-right font-medium">Total</th>
+                      <th scope="col" className="px-4 py-3 font-medium">Estado</th>
+                      <th scope="col" className="px-4 py-3"><span className="sr-only">Acciones</span></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {actualLista.r.facturas.map(f => (
+                      <tr key={f.numero} className="border-b border-border last:border-0">
+                        <td className="whitespace-nowrap px-4 py-3 font-mono text-xs">{f.numero}</td>
+                        <td className="whitespace-nowrap px-4 py-3 text-muted-foreground tabular-nums">
+                          {FECHA_HORA.format(new Date(f.fecha))}
+                        </td>
+                        <td className="px-4 py-3">{f.cliente}</td>
+                        <td className="px-4 py-3 text-muted-foreground">{f.vendedor}</td>
+                        <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums">{formatearPesos(f.total)}</td>
+                        <td className="px-4 py-3">
+                          <span className={cn(
+                            'inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium',
+                            f.anulada
+                              ? 'bg-[var(--pill-negative-bg)] text-[var(--pill-negative-ink)]'
+                              : 'bg-[var(--pill-positive-bg)] text-[var(--pill-positive-ink)]',
+                          )}>
+                            {f.anulada ? 'ANULADA' : 'EMITIDA'}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          <Button asChild variant="ghost" size="sm">
+                            <Link to={`/facturas/${encodeURIComponent(f.numero)}`} aria-label={`Ver ${f.numero}`}>
+                              Ver
+                            </Link>
+                          </Button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <div className="border-t border-border px-4 py-3">
+                <Paginador pagina={actualLista.r.pagina} totalPaginas={actualLista.r.totalPaginas}
+                  total={actualLista.r.total} etiqueta="facturas" onCambiar={irAPaginaLista} />
+              </div>
+            </Card>
           )}
-        />
+        </>
       )}
-      {factura && anulando && <Anulacion factura={factura} onAnulada={alAnular} onCancelar={() => setAnulando(false)} />}
     </section>
   )
 }

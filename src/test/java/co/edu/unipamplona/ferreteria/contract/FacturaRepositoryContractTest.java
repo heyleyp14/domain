@@ -3,6 +3,8 @@ package co.edu.unipamplona.ferreteria.contract;
 import static org.junit.jupiter.api.Assertions.*;
 
 import co.edu.unipamplona.ferreteria.application.port.out.FacturaRepositoryPort;
+import co.edu.unipamplona.ferreteria.application.port.out.Pagina;
+import co.edu.unipamplona.ferreteria.application.port.out.Paginacion;
 import co.edu.unipamplona.ferreteria.domain.model.*;
 import co.edu.unipamplona.ferreteria.testsupport.Datos;
 import java.time.Instant;
@@ -84,5 +86,33 @@ public abstract class FacturaRepositoryContractTest {
         List<Factura> r = repo().buscarEmitidasEntre(Datos.AHORA.minusSeconds(60), Datos.AHORA.plusSeconds(600));
         assertEquals(1, r.size());
         assertTrue(r.get(0).estaAnulada());
+    }
+
+    @Test
+    void buscaPorNumeroOClienteSinDistinguirMayusculasYDeLaMasRecienteALaMasAntigua() {
+        repo().guardar(Datos.factura("FAC-2026-000001", Datos.AHORA, "Ana Pérez", false, Datos.linea("A", 1, "100", true)));
+        repo().guardar(Datos.factura("FAC-2026-000002", Datos.AHORA.plusSeconds(60), "Beto Ruiz", false, Datos.linea("A", 1, "100", true)));
+        repo().guardar(Datos.factura("FAC-2025-000009", Datos.AHORA.minusSeconds(60), "Ana María", false, Datos.linea("A", 1, "100", true)));
+
+        Pagina<Factura> porNumero = repo().buscar("2026-00000", Paginacion.de(1, 10));
+        assertEquals(2, porNumero.total());
+        assertEquals(List.of("FAC-2026-000002", "FAC-2026-000001"), numeros(porNumero));
+
+        Pagina<Factura> porCliente = repo().buscar("ANA", Paginacion.de(1, 10));
+        assertEquals(2, porCliente.total());
+        assertEquals(List.of("FAC-2026-000001", "FAC-2025-000009"), numeros(porCliente));
+
+        assertEquals(1, repo().buscar("beto", Paginacion.de(1, 10)).total());
+        assertTrue(repo().buscar("zzz", Paginacion.de(1, 10)).contenido().isEmpty());
+
+        Pagina<Factura> primera = repo().buscar("FAC", Paginacion.de(1, 2));
+        assertEquals(3, primera.total());
+        assertEquals(2, primera.totalPaginas());
+        assertEquals(List.of("FAC-2026-000002", "FAC-2026-000001"), numeros(primera));
+        assertEquals(List.of("FAC-2025-000009"), numeros(repo().buscar("FAC", Paginacion.de(2, 2))));
+    }
+
+    private List<String> numeros(Pagina<Factura> p) {
+        return p.contenido().stream().map(f -> f.getNumero().valor()).toList();
     }
 }

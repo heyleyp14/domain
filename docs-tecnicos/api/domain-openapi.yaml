@@ -281,6 +281,31 @@ paths:
         '404': { $ref: '#/components/responses/NoEncontrado' }
 
   /api/facturas:
+    get:
+      tags: [Facturas]
+      summary: Listar y buscar facturas
+      description: |
+        Rol: cualquier usuario autenticado. Sin `q` devuelve todas las facturas; con `q` filtra sin
+        distinguir mayúsculas por el número y por el nombre del cliente, de la más reciente a la más
+        antigua. La pantalla de facturas lista el resultado y lo filtra mientras se escribe (debounce
+        de 300 ms), paginado con `pagina` y `tamano`.
+      operationId: buscarFacturas
+      parameters:
+        - name: q
+          in: query
+          required: false
+          description: Número o nombre del cliente, completo o parcial. Vacío u omitido lista todas.
+          schema: { type: string, example: FAC-2026 }
+        - $ref: '#/components/parameters/Pagina'
+        - $ref: '#/components/parameters/Tamano'
+      responses:
+        '200':
+          description: Página de facturas que coinciden
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BusquedaFacturasR' }
+        '400': { $ref: '#/components/responses/DatosInvalidos' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
     post:
       tags: [Facturas]
       summary: Vender y emitir una factura (HU-9)
@@ -445,6 +470,13 @@ paths:
           required: false
           description: Código de un producto incluido en la compra.
           schema: { type: string }
+        - name: codigo
+          in: query
+          required: false
+          description: |
+            Código de compra completo o parcial (CMP-000123). Se comparan los dígitos: los ceros a la
+            izquierda se ignoran y el resto se busca como prefijo del identificador.
+          schema: { type: string, example: CMP-0001 }
         - $ref: '#/components/parameters/Pagina'
         - $ref: '#/components/parameters/Tamano'
       responses:
@@ -521,6 +553,30 @@ paths:
               schema: { type: string, example: 'inline; filename="reporte-ventas-2026-10-20.pdf"' }
           content:
             application/pdf:
+              schema: { type: string, format: binary }
+        '400': { $ref: '#/components/responses/DatosInvalidos' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '403': { $ref: '#/components/responses/SinPermiso' }
+
+  /api/reportes/ventas-diarias/xml:
+    get:
+      tags: [Reportes]
+      summary: Reporte diario de ventas en XML
+      description: |
+        Rol: ADMIN. Mismo contenido que el PDF: negocio, resumen, productos vendidos y facturas del día.
+        Los valores monetarios van como decimal con punto y las fechas en ISO 8601, para que otro
+        sistema pueda consumirlos. Nombre de archivo `reporte-ventas-<fecha>.xml`.
+      operationId: reporteDiarioXml
+      parameters:
+        - $ref: '#/components/parameters/FechaReporte'
+      responses:
+        '200':
+          description: Documento XML
+          headers:
+            Content-Disposition:
+              schema: { type: string, example: 'attachment; filename="reporte-ventas-2026-10-20.xml"' }
+          content:
+            application/xml:
               schema: { type: string, format: binary }
         '400': { $ref: '#/components/responses/DatosInvalidos' }
         '401': { $ref: '#/components/responses/NoAutenticado' }
@@ -920,6 +976,17 @@ components:
         vendedor: { type: string }
         total: { $ref: '#/components/schemas/Dinero' }
         anulada: { type: boolean }
+    BusquedaFacturasR:
+      type: object
+      properties:
+        total: { type: integer }
+        pagina: { type: integer }
+        tamano: { type: integer }
+        totalPaginas: { type: integer }
+        mensaje: { type: string, nullable: true, description: '"No se encontraron facturas" cuando la lista está vacía.' }
+        facturas:
+          type: array
+          items: { $ref: '#/components/schemas/ResumenFacturaR' }
     ReporteDiarioR:
       type: object
       properties:

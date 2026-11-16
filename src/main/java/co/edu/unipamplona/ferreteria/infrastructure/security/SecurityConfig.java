@@ -45,7 +45,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/proveedores", "/api/proveedores/*", "/api/productos", "/api/productos/*")
                         .authenticated()
                 .requestMatchers(HttpMethod.POST, "/api/facturas").authenticated()
-                .requestMatchers(HttpMethod.GET, "/api/facturas/*", "/api/facturas/*/pdf").authenticated()
+                .requestMatchers(HttpMethod.GET, "/api/facturas", "/api/facturas/*", "/api/facturas/*/pdf").authenticated()
                 // Lo demás se niega por defecto.
                 .anyRequest().denyAll())
             .exceptionHandling(e -> e

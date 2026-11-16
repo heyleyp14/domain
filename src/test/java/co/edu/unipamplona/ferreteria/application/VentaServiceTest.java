@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import co.edu.unipamplona.ferreteria.application.port.in.DocumentoPdf;
 import co.edu.unipamplona.ferreteria.application.port.in.command.*;
+import co.edu.unipamplona.ferreteria.application.port.out.Pagina;
+import co.edu.unipamplona.ferreteria.application.port.out.Paginacion;
 import co.edu.unipamplona.ferreteria.domain.exception.*;
 import co.edu.unipamplona.ferreteria.domain.model.*;
 import co.edu.unipamplona.ferreteria.testsupport.Datos;
@@ -188,6 +190,23 @@ class VentaServiceTest {
         assertThrows(ValorInvalidoException.class, () -> e.venta.anular(e.admin(), "FAC-2026-000001", "no"));
         assertThrows(FacturaNoEncontradaException.class, () -> e.venta.anular(e.admin(), "FAC-2026-000099", "Error de digitación"));
         assertEquals(8, e.stock("MAR-01"));
+    }
+
+    @Test
+    @DisplayName("Lista todas las facturas y filtra por número o cliente; sin texto devuelve todas")
+    void buscaFacturas() {
+        e.vender("Ana Pérez", item("MAR-01", 1));
+        e.vender("Beto Ruiz", item("MAR-01", 1));
+
+        assertEquals(2, e.venta.buscar(e.vendedor(), null, Paginacion.de(1, 10)).total());
+        assertEquals(2, e.venta.buscar(e.vendedor(), "  ", Paginacion.de(1, 10)).total());
+        assertEquals(1, e.venta.buscar(e.vendedor(), "ana", Paginacion.de(1, 10)).total());
+        assertEquals(2, e.venta.buscar(e.admin(), "FAC-2026", Paginacion.de(1, 10)).total());
+        assertTrue(e.venta.buscar(e.vendedor(), "zzz", Paginacion.de(1, 10)).contenido().isEmpty());
+
+        Pagina<Factura> porCliente = e.venta.buscar(e.vendedor(), "ana", Paginacion.de(1, 10));
+        assertEquals("Ana Pérez", porCliente.contenido().get(0).getClienteNombre());
+        assertEquals(2, e.venta.buscar(e.vendedor(), "f", Paginacion.de(1, 10)).total());
     }
 
     // ---- PDF ----

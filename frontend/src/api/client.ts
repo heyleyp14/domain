@@ -84,12 +84,21 @@ export async function apiPostForm<T>(path: string, formData: FormData): Promise<
   return comoJson<T>(await solicitar(path, { method: 'POST', body: formData }))
 }
 
-/** Downloads a PDF and returns it with the file name from Content-Disposition. */
-export async function apiGetPdf(path: string): Promise<{ archivo: Blob; nombre: string }> {
-  const response = await solicitar(path, { headers: { Accept: 'application/pdf' } })
+/** Downloads a file and returns it with the file name from Content-Disposition. */
+export async function apiGetArchivo(
+  path: string,
+  accept: string,
+  nombrePorDefecto: string,
+): Promise<{ archivo: Blob; nombre: string }> {
+  const response = await solicitar(path, { headers: { Accept: accept } })
   const disposicion = response.headers.get('Content-Disposition') ?? ''
-  const nombre = /filename="?([^";]+)"?/i.exec(disposicion)?.[1] ?? 'documento.pdf'
+  const nombre = /filename="?([^";]+)"?/i.exec(disposicion)?.[1] ?? nombrePorDefecto
   return { archivo: await response.blob(), nombre }
+}
+
+/** Downloads a PDF and returns it with the file name from Content-Disposition. */
+export function apiGetPdf(path: string): Promise<{ archivo: Blob; nombre: string }> {
+  return apiGetArchivo(path, 'application/pdf', 'documento.pdf')
 }
 
 // Public AuthCore endpoints: no token, and a 401 here means wrong credentials, not an expired session.

@@ -55,6 +55,9 @@ public abstract class CompraRepositoryContractTest {
         assertEquals(List.of(3L, 2L), ids(new FiltroCompras(null, LocalDate.parse("2026-09-15"), null, null)));
         assertEquals(List.of(2L, 1L), ids(new FiltroCompras(null, null, null, "MAR-01")));
         assertEquals(List.of(2L), ids(new FiltroCompras(2L, null, null, "CLA-01")));
+        assertEquals(List.of(2L), ids(new FiltroCompras(null, null, null, null, "2%")));
+        assertEquals(List.of(3L), ids(new FiltroCompras(null, null, null, null, "3%")));
+        assertTrue(ids(new FiltroCompras(null, null, null, null, "9%")).isEmpty());
         assertTrue(ids(new FiltroCompras(9L, null, null, null)).isEmpty());
     }
 

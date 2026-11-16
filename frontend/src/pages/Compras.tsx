@@ -5,6 +5,7 @@ import { listarCompras, obtenerCompra, registrarCompra, type FiltrosCompras } fr
 import type { CompraResponse, ComprasResponse, ProductoResponse, ProveedorResponse } from '../api/domain'
 import { BuscadorProductos } from '../components/BuscadorProductos'
 import { CampoSelect, CampoTexto } from '../components/Campo'
+import { BuscadorCompras } from '../components/BuscadorCompras'
 import { MensajeError } from '../components/FormFields'
 import { Paginador } from '../components/Paginador'
 import { Button } from '../components/ui/button'
@@ -348,10 +349,15 @@ export function Compras() {
         </form>
 
         <form aria-label="Buscar compra por código" onSubmit={buscarPorCodigo}
-          className="flex flex-col gap-3 sm:flex-row sm:items-end">
-          <CampoTexto id="buscar-compra" label="Código de compra" className="sm:max-w-xs" placeholder="CMP-000001"
-            value={codigo} onChange={e => setCodigo(e.target.value.toUpperCase())} />
-          <Button type="submit" variant="secondary" className="min-h-[44px]">Ver compra</Button>
+          className="flex flex-col gap-3 sm:flex-row sm:items-start">
+          <div className="sm:w-80">
+            <BuscadorCompras
+              valor={codigo}
+              onCambio={v => { setCodigo(v.toUpperCase()); setError(null) }}
+              onElegir={c => { setError(null); setDetalle(c) }}
+            />
+          </div>
+          <Button type="submit" variant="secondary" className="min-h-[44px] sm:mt-7">Ver compra</Button>
         </form>
 
         <MensajeError mensaje={error ?? actual?.error ?? null} />

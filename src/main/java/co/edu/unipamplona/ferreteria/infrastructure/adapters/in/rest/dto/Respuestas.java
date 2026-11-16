@@ -153,6 +153,21 @@ public final class Respuestas {
         static ResumenFacturaR de(ResumenFactura r) {
             return new ResumenFacturaR(r.numero(), r.fecha(), r.cliente(), r.vendedor(), r.total().valor(), r.anulada());
         }
+
+        static ResumenFacturaR de(Factura f) {
+            return new ResumenFacturaR(f.getNumero().valor(), f.getFecha(), f.getClienteNombre(), f.getVendedor(),
+                    f.total().valor(), f.estaAnulada());
+        }
+    }
+
+    /** Búsqueda de facturas por número o cliente: alimenta el autocompletado. */
+    public record BusquedaFacturasR(long total, int pagina, int tamano, int totalPaginas, String mensaje,
+                                    List<ResumenFacturaR> facturas) {
+        public static BusquedaFacturasR de(Pagina<Factura> p) {
+            return new BusquedaFacturasR(p.total(), p.pagina(), p.tamano(), p.totalPaginas(),
+                    p.total() == 0 ? "No se encontraron facturas" : null,
+                    p.contenido().stream().map(ResumenFacturaR::de).toList());
+        }
     }
 
     public record ReporteDiarioR(LocalDate fecha, String mensaje, int facturasEmitidas, int facturasAnuladas, int unidadesVendidas,

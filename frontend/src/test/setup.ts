@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom/vitest'
 import { cleanup } from '@testing-library/react'
 import { afterEach, vi } from 'vitest'
+import { useCarritoStore } from '../stores/useCarritoStore'
 
 // jsdom has no ResizeObserver; Radix primitives (Checkbox, Select) use it when they mount a control.
 class ResizeObserverStub {
@@ -25,6 +26,7 @@ if (typeof Element.prototype.scrollIntoView !== 'function') {
 // jsdom provides real sessionStorage and localStorage: tests use them as they are and start clean.
 afterEach(() => {
   cleanup()
+  useCarritoStore.getState().reiniciar()
   sessionStorage.clear()
   localStorage.clear()
   vi.useRealTimers()

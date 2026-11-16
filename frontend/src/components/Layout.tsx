@@ -3,12 +3,14 @@ import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
 import { ThemeToggle } from './ThemeToggle'
 import { useSidebarStore } from '../stores/useSidebarStore'
+import { useCarritoStore } from '../stores/useCarritoStore'
+import { unidadesDe } from '../lib/carrito'
 import {
-  IconoInicio, IconoVender, IconoFactura, IconoProductos, IconoProveedores,
+  IconoInicio, IconoVender, IconoCarrito, IconoFactura, IconoProductos, IconoProveedores,
   IconoCompras, IconoComparar, IconoReporte, IconoUsuarios, IconoCerrar, IconoMenu, IconoSalir,
 } from './Iconos'
 
-interface Destino { to: string; label: string; icono: ReactNode; soloAdmin?: boolean }
+interface Destino { to: string; label: string; icono: ReactNode; soloAdmin?: boolean; contador?: boolean }
 interface Grupo { titulo: string; destinos: Destino[] }
 
 const GRUPOS: Grupo[] = [
@@ -17,6 +19,7 @@ const GRUPOS: Grupo[] = [
     destinos: [
       { to: '/', label: 'Inicio', icono: <IconoInicio className="w-4 h-4" /> },
       { to: '/vender', label: 'Vender', icono: <IconoVender className="w-4 h-4" /> },
+      { to: '/carrito', label: 'Carrito', icono: <IconoCarrito className="w-4 h-4" />, contador: true },
       { to: '/facturas', label: 'Facturas', icono: <IconoFactura className="w-4 h-4" /> },
     ],
   },
@@ -43,6 +46,7 @@ export function Layout() {
   const esAdmin = hasRole('ADMIN')
   const { pathname } = useLocation()
   const { colapsado, abierto, toggleColapsado, setAbierto } = useSidebarStore()
+  const unidades = useCarritoStore(s => unidadesDe(s.lineas))
   const [rutaAbierta, setRutaAbierta] = useState(pathname)
 
   const iniciales = (user?.username ?? 'U').slice(0, 2).toUpperCase()
@@ -97,6 +101,9 @@ export function Layout() {
                 <NavLink key={d.to} to={d.to} end={d.to === '/'} className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}>
                   {d.icono}
                   {!efectivamenteColapsado && <span>{d.label}</span>}
+                  {d.contador && !efectivamenteColapsado && unidades > 0 && (
+                    <span className="ml-auto rounded-full bg-muted px-2 py-0.5 text-xs tabular-nums">{unidades}</span>
+                  )}
                 </NavLink>
               ))}
             </div>

@@ -19,6 +19,7 @@ final class Escenario {
     final CompraRepositoryEnMemoria compras = new CompraRepositoryEnMemoria();
     final NumeracionEnMemoria numeracion = new NumeracionEnMemoria();
     final GeneradorPdfFalso pdf = new GeneradorPdfFalso();
+    final GeneradorXmlFalso xml = new GeneradorXmlFalso();
     final AlmacenPdfFalso almacenPdf = new AlmacenPdfFalso();
     final TransaccionDirecta tx = new TransaccionDirecta();
     final RelojAjustable reloj = Datos.relojAjustable();
@@ -28,7 +29,7 @@ final class Escenario {
     final VentaService venta = new VentaService(facturas, productos, numeracion, pdf, almacenPdf, Datos.NEGOCIO, tx, reloj, acceso);
     final CompraService compra = new CompraService(compras, proveedores, productos, tx, reloj, acceso);
     final ComparacionPreciosService comparacion = new ComparacionPreciosService(compras, proveedores, productos, acceso);
-    final ReporteVentasService reporte = new ReporteVentasService(facturas, pdf, Datos.NEGOCIO, reloj, acceso);
+    final ReporteVentasService reporte = new ReporteVentasService(facturas, pdf, xml, Datos.NEGOCIO, reloj, acceso);
 
     Actor admin() { return Datos.admin(); }
 

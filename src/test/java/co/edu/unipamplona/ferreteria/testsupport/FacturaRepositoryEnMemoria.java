@@ -1,6 +1,8 @@
 package co.edu.unipamplona.ferreteria.testsupport;
 
 import co.edu.unipamplona.ferreteria.application.port.out.FacturaRepositoryPort;
+import co.edu.unipamplona.ferreteria.application.port.out.Pagina;
+import co.edu.unipamplona.ferreteria.application.port.out.Paginacion;
 import co.edu.unipamplona.ferreteria.domain.model.Factura;
 import java.time.Instant;
 import java.util.*;
@@ -33,6 +35,20 @@ public class FacturaRepositoryEnMemoria implements FacturaRepositoryPort {
         }
         r.sort(Comparator.comparing(Factura::getFecha).thenComparing(Factura::getId));
         return r;
+    }
+
+    @Override
+    public Pagina<Factura> buscar(String texto, Paginacion paginacion) {
+        String aguja = texto.toLowerCase(Locale.ROOT);
+        List<Factura> r = new ArrayList<>();
+        for (Factura f : filas.values()) {
+            if (f.getNumero().valor().toLowerCase(Locale.ROOT).contains(aguja)
+                    || f.getClienteNombre().toLowerCase(Locale.ROOT).contains(aguja)) {
+                r.add(copia(f.getId(), f));
+            }
+        }
+        r.sort(Comparator.comparing(Factura::getFecha).thenComparing(Factura::getId).reversed());
+        return Pagina.de(r, paginacion);
     }
 
     private Factura copia(long id, Factura f) {

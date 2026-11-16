@@ -1,11 +1,13 @@
 package co.edu.unipamplona.ferreteria.application.service;
 
 import co.edu.unipamplona.ferreteria.application.port.in.DocumentoPdf;
+import co.edu.unipamplona.ferreteria.application.port.in.DocumentoXml;
 import co.edu.unipamplona.ferreteria.application.port.in.ReporteDiarioPaginado;
 import co.edu.unipamplona.ferreteria.application.port.in.ReporteVentasUseCase;
 import co.edu.unipamplona.ferreteria.application.port.out.DatosNegocio;
 import co.edu.unipamplona.ferreteria.application.port.out.FacturaRepositoryPort;
 import co.edu.unipamplona.ferreteria.application.port.out.GeneradorPdfPort;
+import co.edu.unipamplona.ferreteria.application.port.out.GeneradorXmlPort;
 import co.edu.unipamplona.ferreteria.application.port.out.Pagina;
 import co.edu.unipamplona.ferreteria.application.port.out.Paginacion;
 import co.edu.unipamplona.ferreteria.domain.exception.ValorInvalidoException;
@@ -29,16 +31,18 @@ public class ReporteVentasService implements ReporteVentasUseCase {
 
     private final FacturaRepositoryPort facturas;
     private final GeneradorPdfPort pdf;
+    private final GeneradorXmlPort xml;
     private final DatosNegocio negocio;
     private final Clock reloj;
     private final PoliticaAcceso acceso;
     private final ReporteDiarioService armador = new ReporteDiarioService();
     private final TendenciaVentasService armadorTendencia = new TendenciaVentasService();
 
-    public ReporteVentasService(FacturaRepositoryPort facturas, GeneradorPdfPort pdf, DatosNegocio negocio, Clock reloj,
-                                PoliticaAcceso acceso) {
+    public ReporteVentasService(FacturaRepositoryPort facturas, GeneradorPdfPort pdf, GeneradorXmlPort xml,
+                                DatosNegocio negocio, Clock reloj, PoliticaAcceso acceso) {
         this.facturas = facturas;
         this.pdf = pdf;
+        this.xml = xml;
         this.negocio = negocio;
         this.reloj = reloj;
         this.acceso = acceso;
@@ -65,6 +69,12 @@ public class ReporteVentasService implements ReporteVentasUseCase {
     public DocumentoPdf pdf(Actor actor, String fecha) {
         ReporteDiario r = diario(actor, fecha);
         return new DocumentoPdf("reporte-ventas-" + r.fecha() + ".pdf", pdf.reporteDiario(r, negocio));
+    }
+
+    @Override
+    public DocumentoXml xml(Actor actor, String fecha) {
+        ReporteDiario r = diario(actor, fecha);
+        return new DocumentoXml("reporte-ventas-" + r.fecha() + ".xml", xml.reporteDiario(r, negocio));
     }
 
     @Override

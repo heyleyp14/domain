@@ -4,9 +4,11 @@ import static co.edu.unipamplona.ferreteria.application.Escenario.item;
 import static org.junit.jupiter.api.Assertions.*;
 
 import co.edu.unipamplona.ferreteria.application.port.in.DocumentoPdf;
+import co.edu.unipamplona.ferreteria.application.port.in.DocumentoXml;
 import co.edu.unipamplona.ferreteria.domain.exception.*;
 import co.edu.unipamplona.ferreteria.domain.model.*;
 import co.edu.unipamplona.ferreteria.testsupport.Datos;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -129,5 +131,16 @@ class ReporteVentasServiceTest {
         DocumentoPdf pdf = e.reporte.pdf(e.admin(), "2026-10-20");
         assertEquals("reporte-ventas-2026-10-20.pdf", pdf.nombreArchivo());
         assertTrue(pdf.contenido().length > 0);
+    }
+
+    @Test
+    @DisplayName("El XML del reporte usa el mismo reporte que el PDF y se nombra con la fecha")
+    void xml() {
+        e.vender("Ana", item("MAR-01", 2));
+        DocumentoXml xml = e.reporte.xml(e.admin(), "2026-10-20");
+        assertEquals("reporte-ventas-2026-10-20.xml", xml.nombreArchivo());
+        assertEquals("XML 2026-10-20 Ferretería Ambiente Murano 3D",
+                new String(xml.contenido(), StandardCharsets.UTF_8));
+        assertThrows(AccesoDenegadoException.class, () -> e.reporte.xml(e.vendedor(), "2026-10-20"));
     }
 }

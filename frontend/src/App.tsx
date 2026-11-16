@@ -7,7 +7,9 @@ import { Dashboard } from './pages/Dashboard'
 import { Productos } from './pages/Productos'
 import { Proveedores } from './pages/Proveedores'
 import { PuntoVenta } from './pages/PuntoVenta'
+import { Carrito } from './pages/Carrito'
 import { Facturas } from './pages/Facturas'
+import { Factura } from './pages/Factura'
 import { Compras } from './pages/Compras'
 import { Comparar } from './pages/Comparar'
 import { ReporteDiario } from './pages/ReporteDiario'
@@ -32,9 +34,11 @@ export function AppRoutes() {
       <Route element={<ProtectedLayout />}>
         <Route path="/" element={<Dashboard />} />
         <Route path="/vender" element={<PuntoVenta />} />
+        <Route path="/carrito" element={<Carrito />} />
         <Route path="/productos" element={<Productos />} />
         <Route path="/proveedores" element={<Proveedores />} />
         <Route path="/facturas" element={<Facturas />} />
+        <Route path="/facturas/:numero" element={<Factura />} />
         <Route path="/perfil" element={<Perfil />} />
         <Route path="/compras" element={<SoloAdmin><Compras /></SoloAdmin>} />
         <Route path="/comparar" element={<SoloAdmin><Comparar /></SoloAdmin>} />

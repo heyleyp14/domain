@@ -1,143 +1,144 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { FacturaResponse } from '../api/domain'
-import { renderApp, tokenDePrueba } from '../test/utilidades'
-import { json, servidorFalso } from '../test/servidor'
+import { renderApp, respuestaJson, tokenDePrueba } from '../test/utilidades'
+import { json, pagina, servidorFalso } from '../test/servidor'
 
-const ADMIN = tokenDePrueba({ sub: 'admin', roles: ['USER', 'ADMIN'] })
 const USER = tokenDePrueba({ roles: ['USER'] })
 
-const emitida: FacturaResponse = {
+const resumen = {
+  numero: 'FAC-2026-000007', fecha: '2026-10-30T20:15:00Z', cliente: 'Ana Pérez', vendedor: 'vendedor1', total: 59500, anulada: false,
+}
+
+const factura: FacturaResponse = {
   numero: 'FAC-2026-000007', fecha: '2026-10-30T20:15:00Z', estado: 'EMITIDA', clienteNombre: 'Ana Pérez',
-  clienteDireccion: 'Calle 10 # 5-20', clienteTelefono: null, vendedor: 'vendedor1',
+  clienteDireccion: null, clienteTelefono: null, vendedor: 'vendedor1',
   lineas: [{ codigo: 'MAR-01', nombre: 'Martillo', cantidad: 2, precioBase: 25000, aplicaIva: true, subtotal: 50000, iva: 9500, total: 59500 }],
-  subtotal: 50000, iva: 9500, total: 59500, anuladaPor: null, anuladaEn: null, motivoAnulacion: null,
-  pdfUrl: 'https://res.cloudinary.com/rln6jzqz/image/upload/v1/ferreteria/facturas/FAC-2026-000007.pdf',
-}
-const anulada: FacturaResponse = {
-  ...emitida, estado: 'ANULADA', anuladaPor: 'admin', anuladaEn: '2026-10-30T21:00:00Z', motivoAnulacion: 'Error en el cobro',
+  subtotal: 50000, iva: 9500, total: 59500, anuladaPor: null, anuladaEn: null, motivoAnulacion: null, pdfUrl: null,
 }
 
-async function buscar(numero: string) {
-  await userEvent.type(screen.getByLabelText('Número de factura'), numero)
-  await userEvent.click(screen.getByRole('button', { name: 'Buscar' }))
+const lista = (facturas: unknown[] = [resumen]) =>
+  pagina('facturas', facturas, { mensaje: facturas.length ? null : 'No se encontraron facturas' })
+
+const vacia = () => lista([])
+
+function prepararPdf() {
+  Object.defineProperty(URL, 'createObjectURL', { value: vi.fn(() => 'blob:factura'), configurable: true })
+  Object.defineProperty(URL, 'revokeObjectURL', { value: vi.fn(), configurable: true })
 }
 
-describe('Facturas: consulta (T3.5, HU-9)', () => {
-  it('busca por número (en minúsculas también) y muestra la factura con su PDF', async () => {
-    const srv = servidorFalso({ 'GET /api/facturas/FAC-2026-000007': json(200, emitida) })
-    renderApp('/facturas', USER)
-    await buscar('fac-2026-000007')
+const pdfOk = () => () =>
+  new Response(new Blob(['%PDF-1.4']), { status: 200, headers: { 'Content-Disposition': 'inline; filename="factura-FAC-2026-000007.pdf"' } })
 
-    const detalle = await screen.findByRole('article', { name: 'Factura FAC-2026-000007' })
-    expect(within(detalle).getByText(/Ana Pérez/)).toBeInTheDocument()
-    expect(within(detalle).getByRole('button', { name: 'Descargar PDF' })).toBeInTheDocument()
-    expect(within(detalle).getByRole('link', { name: 'Ver PDF en la nube' }))
-      .toHaveAttribute('href', 'https://res.cloudinary.com/rln6jzqz/image/upload/v1/ferreteria/facturas/FAC-2026-000007.pdf')
-    expect(srv.llamadasA('GET /api/facturas/FAC-2026-000007')).toHaveLength(1)
+describe('Facturas: listado y filtro (T3.5, HU-9)', () => {
+  it('al entrar lista todas las facturas con su total y sin filtro', async () => {
+    const srv = servidorFalso({ 'GET /api/facturas': json(200, lista()) })
+    renderApp('/facturas', USER)
+
+    expect(await screen.findByRole('table', { name: 'Listado de facturas' })).toBeInTheDocument()
+    expect(screen.getByText('FAC-2026-000007')).toBeInTheDocument()
+    expect(screen.getByText('Ana Pérez')).toBeInTheDocument()
+    expect(screen.getByText('1 facturas')).toBeInTheDocument()
+    expect(srv.llamadasA('GET /api/facturas')[0].url.searchParams.get('q')).toBeNull()
   })
 
-  it('un número mal escrito se marca sin consultar al servidor', async () => {
-    const srv = servidorFalso({})
+  it('filtra mientras se escribe, con una sola consulta tras el debounce', async () => {
+    const srv = servidorFalso({
+      'GET /api/facturas': url => respuestaJson(200, url.searchParams.get('q') ? lista() : vacia()),
+    })
     renderApp('/facturas', USER)
-    await buscar('123')
-    expect(screen.getByLabelText('Número de factura')).toHaveAccessibleDescription(/FAC-2026-000001/)
-    expect(srv.llamadasDePantalla()).toHaveLength(0)
+    await screen.findByText('Aún no hay facturas registradas')
+
+    await userEvent.type(screen.getByLabelText('Buscar factura'), 'ana')
+
+    expect(await screen.findByText('FAC-2026-000007')).toBeInTheDocument()
+    const consultas = srv.llamadasA('GET /api/facturas').filter(l => l.url.searchParams.get('q'))
+    expect(consultas).toHaveLength(1)
+    expect(consultas[0].url.searchParams.get('q')).toBe('ana')
+    expect(await screen.findByText('1 facturas')).toBeInTheDocument()
   })
 
-  it('una factura inexistente muestra el mensaje del servidor', async () => {
-    servidorFalso({ 'GET /api/facturas/FAC-2026-999999': json(404, { status: 404, mensaje: 'No existe la factura FAC-2026-999999', detalles: [] }) })
-    renderApp('/facturas', USER)
-    await buscar('FAC-2026-999999')
-    expect(await screen.findByRole('alert')).toHaveTextContent('No existe la factura FAC-2026-999999')
+  it('la paginación conserva el filtro y avanza de página', async () => {
+    const srv = servidorFalso({
+      'GET /api/facturas': url => respuestaJson(200, {
+        ...lista(), total: 25, totalPaginas: 2, pagina: Number(url.searchParams.get('pagina') ?? '1'),
+      }),
+    })
+    renderApp('/facturas?q=ana', USER)
+    await screen.findByRole('table', { name: 'Listado de facturas' })
+
+    await userEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
+
+    await waitFor(() => {
+      const ultima = srv.llamadasA('GET /api/facturas').at(-1)!
+      expect(ultima.url.searchParams.get('pagina')).toBe('2')
+      expect(ultima.url.searchParams.get('q')).toBe('ana')
+    })
+    expect(screen.getByText('Página 2 de 2')).toBeInTheDocument()
   })
 
-  it('abre la factura directamente desde la dirección ?numero=', async () => {
-    servidorFalso({ 'GET /api/facturas/FAC-2026-000007': json(200, emitida) })
+  it('Ver enlaza a la página propia de la factura', async () => {
+    servidorFalso({ 'GET /api/facturas': json(200, lista()) })
+    renderApp('/facturas', USER)
+    await screen.findByRole('table', { name: 'Listado de facturas' })
+
+    expect(screen.getByRole('link', { name: 'Ver FAC-2026-000007' }))
+      .toHaveAttribute('href', '/facturas/FAC-2026-000007')
+  })
+
+  it('un número completo y Enter abre la página de la factura', async () => {
+    servidorFalso({
+      'GET /api/facturas': json(200, lista()),
+      'GET /api/facturas/FAC-2026-000007': json(200, factura),
+      'GET /api/facturas/FAC-2026-000007/pdf': pdfOk(),
+    })
+    prepararPdf()
+    renderApp('/facturas', USER)
+    await screen.findByRole('table', { name: 'Listado de facturas' })
+
+    await userEvent.type(screen.getByLabelText('Buscar factura'), 'fac-2026-000007{Enter}')
+
+    expect(await screen.findByRole('article', { name: 'Factura FAC-2026-000007' })).toBeInTheDocument()
+  })
+
+  it('un número incompleto solo filtra el listado, sin abrir el detalle', async () => {
+    const srv = servidorFalso({ 'GET /api/facturas': json(200, vacia()) })
+    renderApp('/facturas', USER)
+    await screen.findByText('Aún no hay facturas registradas')
+
+    await userEvent.type(screen.getByLabelText('Buscar factura'), '123{Enter}')
+
+    expect(await screen.findByText('No se encontraron facturas')).toBeInTheDocument()
+    expect(srv.llamadas.filter(l => l.url.pathname.startsWith('/api/facturas/'))).toHaveLength(0)
+  })
+
+  it('sin facturas muestra el estado vacío', async () => {
+    servidorFalso({ 'GET /api/facturas': json(200, vacia()) })
+    renderApp('/facturas', USER)
+    expect(await screen.findByText('Aún no hay facturas registradas')).toBeInTheDocument()
+  })
+
+  it('la dirección antigua ?numero= redirige a la página de la factura', async () => {
+    servidorFalso({
+      'GET /api/facturas': json(200, lista()),
+      'GET /api/facturas/FAC-2026-000007': json(200, factura),
+      'GET /api/facturas/FAC-2026-000007/pdf': pdfOk(),
+    })
+    prepararPdf()
     renderApp('/facturas?numero=FAC-2026-000007', USER)
     expect(await screen.findByRole('article', { name: 'Factura FAC-2026-000007' })).toBeInTheDocument()
   })
 
-  it('sin número muestra el estado inicial y no consulta al servidor', () => {
-    const srv = servidorFalso({})
-    renderApp('/facturas', USER)
-    expect(screen.getByText(/Busca una factura para ver su detalle/)).toBeInTheDocument()
-    expect(screen.queryByRole('article')).not.toBeInTheDocument()
-    expect(srv.llamadasDePantalla()).toHaveLength(0)
-  })
+  it('limpiar borra el filtro y vuelve a la primera página', async () => {
+    const srv = servidorFalso({ 'GET /api/facturas': json(200, lista()) })
+    renderApp('/facturas?q=ana&pagina=2', USER)
+    await screen.findByRole('table', { name: 'Listado de facturas' })
 
-  it('limpiar la consulta borra el número y el detalle', async () => {
-    servidorFalso({ 'GET /api/facturas/FAC-2026-000007': json(200, emitida) })
-    renderApp('/facturas?numero=FAC-2026-000007', USER)
-    await screen.findByRole('article', { name: 'Factura FAC-2026-000007' })
     await userEvent.click(screen.getByRole('button', { name: 'Limpiar' }))
-    expect(screen.getByLabelText('Número de factura')).toHaveValue('')
-    expect(screen.queryByRole('article')).not.toBeInTheDocument()
-    expect(screen.getByText(/Busca una factura para ver su detalle/)).toBeInTheDocument()
-  })
 
-  it('un USER no ve el botón de anular', async () => {
-    servidorFalso({ 'GET /api/facturas/FAC-2026-000007': json(200, emitida) })
-    renderApp('/facturas?numero=FAC-2026-000007', USER)
-    await screen.findByRole('article', { name: 'Factura FAC-2026-000007' })
-    expect(screen.queryByRole('button', { name: 'Anular factura' })).not.toBeInTheDocument()
-  })
-
-  it('una factura anulada muestra quién, cuándo y el motivo, y no se puede anular otra vez', async () => {
-    servidorFalso({ 'GET /api/facturas/FAC-2026-000007': json(200, anulada) })
-    renderApp('/facturas?numero=FAC-2026-000007', ADMIN)
-    const detalle = await screen.findByRole('article', { name: 'Factura FAC-2026-000007' })
-    expect(within(detalle).getByText('ANULADA')).toBeInTheDocument()
-    expect(detalle).toHaveTextContent('Anulada por admin')
-    expect(detalle).toHaveTextContent('Motivo: Error en el cobro')
-    expect(screen.queryByRole('button', { name: 'Anular factura' })).not.toBeInTheDocument()
-  })
-})
-
-describe('Facturas: anulación (T3.5, solo ADMIN)', () => {
-  it('anula con motivo, envía el motivo y muestra la factura ANULADA', async () => {
-    const srv = servidorFalso({
-      'GET /api/facturas/FAC-2026-000007': json(200, emitida),
-      'POST /api/facturas/FAC-2026-000007/anulacion': json(200, anulada),
-    })
-    renderApp('/facturas?numero=FAC-2026-000007', ADMIN)
-    await userEvent.click(await screen.findByRole('button', { name: 'Anular factura' }))
-
-    const form = screen.getByRole('form', { name: 'Anular FAC-2026-000007' })
-    expect(form).toHaveTextContent('el stock de cada producto vuelve al inventario')
-    await userEvent.type(within(form).getByLabelText('Motivo de la anulación'), '  Error en el cobro ')
-    await userEvent.click(within(form).getByRole('button', { name: 'Anular factura' }))
-
-    expect(await screen.findByRole('status')).toHaveTextContent('Factura FAC-2026-000007 anulada')
-    expect(srv.llamadasA('POST /api/facturas/FAC-2026-000007/anulacion')[0].cuerpo).toEqual({ motivo: 'Error en el cobro' })
-    expect(screen.getByText('ANULADA')).toBeInTheDocument()
-    expect(screen.queryByRole('form', { name: 'Anular FAC-2026-000007' })).not.toBeInTheDocument()
-  })
-
-  it('un motivo de menos de 5 caracteres se marca y no se envía', async () => {
-    const srv = servidorFalso({ 'GET /api/facturas/FAC-2026-000007': json(200, emitida) })
-    renderApp('/facturas?numero=FAC-2026-000007', ADMIN)
-    await userEvent.click(await screen.findByRole('button', { name: 'Anular factura' }))
-    const form = screen.getByRole('form', { name: 'Anular FAC-2026-000007' })
-    await userEvent.type(within(form).getByLabelText('Motivo de la anulación'), 'abc')
-    await userEvent.click(within(form).getByRole('button', { name: 'Anular factura' }))
-
-    expect(within(form).getByLabelText('Motivo de la anulación')).toHaveAccessibleDescription('Escriba el motivo, entre 5 y 300 caracteres')
-    expect(srv.llamadasA('POST /api/facturas/FAC-2026-000007/anulacion')).toHaveLength(0)
-  })
-
-  it('si otra persona ya la anuló, muestra el 409 del servidor', async () => {
-    servidorFalso({
-      'GET /api/facturas/FAC-2026-000007': json(200, emitida),
-      'POST /api/facturas/FAC-2026-000007/anulacion': json(409, { status: 409, mensaje: 'La factura FAC-2026-000007 ya está anulada', detalles: [] }),
-    })
-    renderApp('/facturas?numero=FAC-2026-000007', ADMIN)
-    await userEvent.click(await screen.findByRole('button', { name: 'Anular factura' }))
-    const form = screen.getByRole('form', { name: 'Anular FAC-2026-000007' })
-    await userEvent.type(within(form).getByLabelText('Motivo de la anulación'), 'Error en el cobro')
-    await userEvent.click(within(form).getByRole('button', { name: 'Anular factura' }))
-
-    await waitFor(() => expect(within(form).getByRole('alert')).toHaveTextContent('ya está anulada'))
+    expect(screen.getByLabelText('Buscar factura')).toHaveValue('')
+    await waitFor(() => expect(srv.llamadasA('GET /api/facturas').at(-1)!.url.searchParams.get('q')).toBeNull())
+    expect(srv.llamadasA('GET /api/facturas').at(-1)!.url.searchParams.get('pagina')).toBe('1')
   })
 })

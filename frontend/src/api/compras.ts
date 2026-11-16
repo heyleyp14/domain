@@ -8,6 +8,8 @@ export interface FiltrosCompras {
   hasta?: string
   /** Product code contained in the purchase. */
   producto?: string
+  /** Código de compra completo o parcial (CMP-000123). */
+  codigo?: string
 }
 
 /** ADMIN only. All or nothing: the purchase and every stock increase commit together. */
@@ -27,4 +29,10 @@ export function listarCompras(filtros: FiltrosCompras = {}, pagina = 1): Promise
 
 export function obtenerCompra(codigo: string): Promise<CompraResponse> {
   return apiGet<CompraResponse>(`/compras/${encodeURIComponent(codigo.trim().toUpperCase())}`)
+}
+
+/** Autocompletado por código de compra completo o parcial; primero las más recientes. */
+export function buscarCompras(codigo: string, tamano = 8): Promise<ComprasResponse> {
+  const params = new URLSearchParams({ codigo: codigo.trim(), pagina: '1', tamano: String(tamano) })
+  return apiGet<ComprasResponse>(`/compras?${params.toString()}`)
 }

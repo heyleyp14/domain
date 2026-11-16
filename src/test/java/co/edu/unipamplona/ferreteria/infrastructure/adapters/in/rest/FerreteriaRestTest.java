@@ -1,5 +1,7 @@
 package co.edu.unipamplona.ferreteria.infrastructure.adapters.in.rest;
 
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.hasItem;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -173,6 +175,22 @@ public class FerreteriaRestTest {
                 .andReturn().getResponse().getContentAsString();
         String numero = JsonPath.read(respuesta, "$.numero");
 
+        // Listado: sin `q` devuelve todas; con texto filtra desde un solo carácter
+        mvc.perform(con(get("/api/facturas"), vendedor(), null))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.facturas[*].numero", hasItem(numero)))
+                .andExpect(jsonPath("$.pagina").value(1))
+                .andExpect(jsonPath("$.totalPaginas").value(1));
+        mvc.perform(con(get("/api/facturas?q=" + numero), vendedor(), null))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.facturas[*].numero", hasItem(numero)));
+        mvc.perform(con(get("/api/facturas?q=Ana"), vendedor(), null))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.facturas[*].numero", hasItem(numero)));
+        mvc.perform(con(get("/api/facturas?q=a"), vendedor(), null))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.facturas[*].numero", hasItem(numero)));
+
         mvc.perform(con(get("/api/productos/MAR-900"), admin(), null)).andExpect(jsonPath("$.stock").value(8));
 
         // El PDF de la factura
@@ -199,10 +217,18 @@ public class FerreteriaRestTest {
 
         // Compra (solo ADMIN): sube el stock y alimenta la comparación de precios
         String compra = "{\"proveedorId\":" + prov + ",\"items\":[{\"codigo\":\"MAR-900\",\"cantidad\":5,\"precioCompra\":18000}]}";
-        mvc.perform(con(post("/api/compras"), admin(), compra))
+        String compraCreada = mvc.perform(con(post("/api/compras"), admin(), compra))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.total").value(90000.0))
-                .andExpect(jsonPath("$.codigo").exists());
+                .andExpect(jsonPath("$.codigo").exists())
+                .andReturn().getResponse().getContentAsString();
+        String codigoCompra = JsonPath.read(compraCreada, "$.codigo");
+        mvc.perform(con(get("/api/compras?codigo=" + codigoCompra), admin(), null))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.compras[*].codigo", hasItem(codigoCompra)));
+        mvc.perform(con(get("/api/compras?codigo=CMP-999999"), admin(), null))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(0));
         mvc.perform(con(get("/api/productos/MAR-900"), admin(), null)).andExpect(jsonPath("$.stock").value(15));
         mvc.perform(con(get("/api/productos/MAR-900/comparacion-precios"), admin(), null))
                 .andExpect(status().isOk())
@@ -217,6 +243,14 @@ public class FerreteriaRestTest {
         mvc.perform(con(get("/api/reportes/ventas-diarias/pdf?fecha=" + hoy), admin(), null))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PDF));
+
+        // El mismo reporte en XML (solo ADMIN)
+        mvc.perform(con(get("/api/reportes/ventas-diarias/xml?fecha=" + hoy), admin(), null))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_XML))
+                .andExpect(content().string(containsString("<reporte-ventas")));
+        mvc.perform(con(get("/api/reportes/ventas-diarias/xml?fecha=" + hoy), vendedor(), null))
+                .andExpect(status().isForbidden());
     }
 
     @Test

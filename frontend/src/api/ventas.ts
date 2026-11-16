@@ -1,5 +1,5 @@
 import { apiGet, apiGetPdf, apiPost } from './client'
-import type { FacturaRequest, FacturaResponse } from './domain'
+import type { BusquedaFacturasResponse, FacturaRequest, FacturaResponse } from './domain'
 
 const ruta = (numero: string) => `/facturas/${encodeURIComponent(numero.trim().toUpperCase())}`
 
@@ -10,6 +10,14 @@ export function emitirFactura(data: FacturaRequest): Promise<FacturaResponse> {
 
 export function obtenerFactura(numero: string): Promise<FacturaResponse> {
   return apiGet<FacturaResponse>(ruta(numero))
+}
+
+/** Lista las facturas o las filtra por número o cliente, de la más reciente a la más antigua. */
+export function buscarFacturas(q = '', pagina = 1, tamano = 20): Promise<BusquedaFacturasResponse> {
+  const params = new URLSearchParams({ pagina: String(pagina), tamano: String(tamano) })
+  const texto = q.trim()
+  if (texto) params.set('q', texto)
+  return apiGet<BusquedaFacturasResponse>(`/facturas?${params.toString()}`)
 }
 
 /** ADMIN only. Returns the stock and leaves the invoice ANULADA; a second cancellation is a 409. */

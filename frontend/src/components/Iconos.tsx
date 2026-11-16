@@ -14,6 +14,7 @@ function Icono({ children, className }: Props & { children: React.ReactNode }) {
 
 export const IconoInicio = (p: Props) => <Icono {...p}><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1Z" /></Icono>
 export const IconoVender = (p: Props) => <Icono {...p}><path d="M3 4h2l2.2 10.2a1 1 0 0 0 1 .8h8.6a1 1 0 0 0 1-.8L19.5 7H6" /><circle cx="9" cy="19.5" r="1.25" /><circle cx="17" cy="19.5" r="1.25" /></Icono>
+export const IconoCarrito = (p: Props) => <Icono {...p}><path d="M5 8h14l-1.3 10.2a2 2 0 0 1-2 1.8H8.3a2 2 0 0 1-2-1.8Z" /><path d="M9 8 12 3l3 5" /><path d="M9.5 12v4M14.5 12v4" /></Icono>
 export const IconoFactura = (p: Props) => <Icono {...p}><path d="M6 3h12v18l-3-2-3 2-3-2-3 2Z" /><path d="M9 8h6M9 12h6M9 16h3" /></Icono>
 export const IconoProductos = (p: Props) => <Icono {...p}><path d="M12 3 4 7v10l8 4 8-4V7Z" /><path d="M4 7l8 4 8-4M12 11v10" /></Icono>
 export const IconoProveedores = (p: Props) => <Icono {...p}><path d="M3 6h11v10H3zM14 9h4l3 3v4h-7" /><circle cx="7" cy="18" r="1.75" /><circle cx="17" cy="18" r="1.75" /></Icono>

@@ -219,6 +219,15 @@ export interface ResumenFacturaResponse {
   anulada: boolean
 }
 
+export interface BusquedaFacturasResponse {
+  total: number
+  pagina: number
+  tamano: number
+  totalPaginas: number
+  mensaje: string | null
+  facturas: ResumenFacturaResponse[]
+}
+
 export interface ReporteDiarioResponse {
   fecha: string // YYYY-MM-DD
   mensaje: string | null

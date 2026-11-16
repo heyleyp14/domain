@@ -73,11 +73,17 @@ describe('Reporte diario (T3.8, HU-12, RF-17)', () => {
       clienteTelefono: null, vendedor: 'vendedor1', lineas: [], subtotal: 50000, iva: 9500, total: 59500,
       anuladaPor: null, anuladaEn: null, motivoAnulacion: null,
     }
-    servidor({ 'GET /api/facturas/FAC-2026-000007': json(200, factura) })
+    servidor({
+      'GET /api/facturas/FAC-2026-000007': json(200, factura),
+      'GET /api/facturas/FAC-2026-000007/pdf': () =>
+        new Response(new Blob(['%PDF-1.4']), { status: 200, headers: { 'Content-Disposition': 'inline; filename="factura-FAC-2026-000007.pdf"' } }),
+    })
+    Object.defineProperty(URL, 'createObjectURL', { value: vi.fn(() => 'blob:factura'), configurable: true })
+    Object.defineProperty(URL, 'revokeObjectURL', { value: vi.fn(), configurable: true })
     renderApp('/reporte', ADMIN)
     await userEvent.click(await screen.findByRole('link', { name: 'FAC-2026-000007' }))
     expect(await screen.findByRole('article', { name: 'Factura FAC-2026-000007' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Facturas' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Detalle de la factura' })).toBeInTheDocument()
   })
 
   it('un día sin ventas muestra el mensaje del servidor, no un error', async () => {
@@ -107,6 +113,23 @@ describe('Reporte diario (T3.8, HU-12, RF-17)', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Descargar PDF' }))
     await waitFor(() => expect(clic).toHaveBeenCalledTimes(1))
     expect((clic.mock.contexts[0] as HTMLAnchorElement).download).toBe('reporte-ventas-2026-10-30.pdf')
+  })
+
+  it('descarga el mismo reporte en XML', async () => {
+    servidor({
+      'GET /api/reportes/ventas-diarias/xml': () =>
+        new Response(new Blob(['<reporte-ventas/>']), {
+          status: 200,
+          headers: { 'Content-Disposition': 'attachment; filename="reporte-ventas-2026-10-30.xml"' },
+        }),
+    })
+    Object.defineProperty(URL, 'createObjectURL', { value: vi.fn(() => 'blob:xml'), configurable: true })
+    Object.defineProperty(URL, 'revokeObjectURL', { value: vi.fn(), configurable: true })
+    const clic = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    renderApp('/reporte', ADMIN)
+    await userEvent.click(await screen.findByRole('button', { name: 'Descargar XML' }))
+    await waitFor(() => expect(clic).toHaveBeenCalledTimes(1))
+    expect((clic.mock.contexts[0] as HTMLAnchorElement).download).toBe('reporte-ventas-2026-10-30.xml')
   })
 
   it('un USER que abre /reporte ve "No tiene permiso" y no se consulta nada', () => {

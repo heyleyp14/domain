@@ -146,6 +146,18 @@ describe('Compras: historial (T3.6)', () => {
     expect(await screen.findByText('No existe la compra CMP-999999')).toBeInTheDocument()
   })
 
+  it('sugiere compras por código parcial y abre la elegida', async () => {
+    const srv = servidor()
+    renderApp('/compras', ADMIN)
+    const form = within(screen.getByRole('form', { name: 'Buscar compra por código' }))
+
+    await userEvent.type(form.getByLabelText('Código de compra'), 'cmp-000')
+    await userEvent.click(await screen.findByRole('option', { name: /CMP-000005/ }))
+
+    expect(await screen.findByRole('region', { name: 'Compra CMP-000005' })).toBeInTheDocument()
+    expect(srv.llamadasA('GET /api/compras').some(l => l.url.searchParams.get('codigo') === 'CMP-000')).toBe(true)
+  })
+
   it('un USER que abre /compras ve "No tiene permiso" y no se consulta nada', () => {
     const srv = servidorFalso({})
     renderApp('/compras', tokenDePrueba({ roles: ['USER'] }))

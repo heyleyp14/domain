@@ -5,6 +5,7 @@ import co.edu.unipamplona.ferreteria.application.port.out.CompraRepositoryPort;
 import co.edu.unipamplona.ferreteria.application.port.out.DatosNegocio;
 import co.edu.unipamplona.ferreteria.application.port.out.FacturaRepositoryPort;
 import co.edu.unipamplona.ferreteria.application.port.out.GeneradorPdfPort;
+import co.edu.unipamplona.ferreteria.application.port.out.GeneradorXmlPort;
 import co.edu.unipamplona.ferreteria.application.port.out.NumeracionFacturaPort;
 import co.edu.unipamplona.ferreteria.application.port.out.DataCleanupPort;
 import co.edu.unipamplona.ferreteria.application.port.out.ProductoRepositoryPort;
@@ -75,9 +76,9 @@ public class BeanConfig {
     }
 
     @Bean
-    ReporteVentasService reporteVentasService(FacturaRepositoryPort facturas, GeneradorPdfPort pdf, DatosNegocio negocio, Clock reloj,
-                                              PoliticaAcceso acceso) {
-        return new ReporteVentasService(facturas, pdf, negocio, reloj, acceso);
+    ReporteVentasService reporteVentasService(FacturaRepositoryPort facturas, GeneradorPdfPort pdf, GeneradorXmlPort xml,
+                                              DatosNegocio negocio, Clock reloj, PoliticaAcceso acceso) {
+        return new ReporteVentasService(facturas, pdf, xml, negocio, reloj, acceso);
     }
 
     @Bean

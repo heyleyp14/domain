@@ -124,6 +124,9 @@ class CompraServiceTest {
         assertEquals(List.of("CMP-000002"), codigos(new ConsultarComprasQuery(null, "2026-09-10", "2026-09-30", null)));
         assertEquals(List.of("CMP-000002", "CMP-000001"), codigos(new ConsultarComprasQuery(null, null, null, "mar-01")));
         assertEquals(List.of("CMP-000002"), codigos(new ConsultarComprasQuery(null, "2026-09-15", "2026-09-15", null)));
+        assertEquals(List.of("CMP-000002"), codigos(new ConsultarComprasQuery(null, null, null, null, "CMP-000002")));
+        assertEquals(List.of("CMP-000002"), codigos(new ConsultarComprasQuery(null, null, null, null, "000002")));
+        assertEquals(List.of(), codigos(new ConsultarComprasQuery(null, null, null, null, "CMP-000009")));
         assertThrows(ValorInvalidoException.class, () -> e.compra.listar(e.admin(), new ConsultarComprasQuery(null, "2026-10-01", "2026-09-01", null)));
         assertThrows(ValorInvalidoException.class, () -> e.compra.listar(e.admin(), new ConsultarComprasQuery(null, "mañana", null, null)));
     }

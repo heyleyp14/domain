@@ -17,4 +17,7 @@ public interface FacturaRepositoryPort {
 
     /** Facturas con fecha en el intervalo semiabierto [desde, hasta), ordenadas por fecha. */
     List<Factura> buscarEmitidasEntre(Instant desde, Instant hasta);
+
+    /** Facturas cuyo número o cliente contienen el texto, de la más reciente a la más antigua. */
+    Pagina<Factura> buscar(String texto, Paginacion paginacion);
 }

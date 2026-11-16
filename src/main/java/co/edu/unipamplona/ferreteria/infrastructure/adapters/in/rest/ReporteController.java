@@ -1,9 +1,14 @@
 package co.edu.unipamplona.ferreteria.infrastructure.adapters.in.rest;
 
+import co.edu.unipamplona.ferreteria.application.port.in.DocumentoXml;
 import co.edu.unipamplona.ferreteria.application.port.in.ReporteVentasUseCase;
 import co.edu.unipamplona.ferreteria.application.port.out.Paginacion;
 import co.edu.unipamplona.ferreteria.infrastructure.adapters.in.rest.dto.Respuestas.ReporteDiarioR;
 import co.edu.unipamplona.ferreteria.infrastructure.adapters.in.rest.dto.Respuestas.TendenciaVentasR;
+import java.nio.charset.StandardCharsets;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -39,5 +44,18 @@ public class ReporteController {
     @GetMapping("/ventas-diarias/pdf")
     public ResponseEntity<byte[]> pdf(@RequestParam(required = false) String fecha) {
         return FacturaController.comoPdf(reportes.pdf(ActorActual.obtener(), fecha));
+    }
+
+    @GetMapping("/ventas-diarias/xml")
+    public ResponseEntity<byte[]> xml(@RequestParam(required = false) String fecha) {
+        return comoXml(reportes.xml(ActorActual.obtener(), fecha));
+    }
+
+    private static ResponseEntity<byte[]> comoXml(DocumentoXml doc) {
+        return ResponseEntity.ok()
+                .contentType(new MediaType("application", "xml", StandardCharsets.UTF_8))
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment().filename(doc.nombreArchivo()).build().toString())
+                .body(doc.contenido());
     }
 }

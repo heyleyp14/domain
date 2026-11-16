@@ -112,7 +112,19 @@ public class CompraService implements CompraUseCase {
             throw new ValorInvalidoException("La fecha inicial no puede ser posterior a la final");
         }
         String codigo = q.codigoProducto() == null || q.codigoProducto().isBlank() ? null : Producto.normalizarCodigo(q.codigoProducto());
-        return new FiltroCompras(q.proveedorId(), desde, hasta, codigo);
+        return new FiltroCompras(q.proveedorId(), desde, hasta, codigo, patronCodigoCompra(q.codigo()));
+    }
+
+    /**
+     * El código de compra se deriva del id (CMP-000123), así que se busca por los dígitos: se quitan
+     * ceros a la izquierda y se compara como prefijo del id.
+     */
+    private static String patronCodigoCompra(String texto) {
+        if (texto == null || texto.isBlank()) {
+            return null;
+        }
+        String digitos = texto.replaceAll("\\D", "").replaceFirst("^0+", "");
+        return digitos.isEmpty() ? null : digitos + "%";
     }
 
     private List<CompraDetalle> conNombre(List<Compra> lista) {

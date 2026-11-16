@@ -51,14 +51,14 @@ public class CompraRepositoryAdapter implements CompraRepositoryPort {
 
     @Override
     public List<Compra> buscar(FiltroCompras f) {
-        return jpa.buscar(f.proveedorId(), f.desde(), f.hasta(), f.codigoProducto()).stream()
+        return jpa.buscar(f.proveedorId(), f.desde(), f.hasta(), f.codigoProducto(), f.codigo()).stream()
                 .map(mapper::aDominio)
                 .toList();
     }
 
     @Override
     public Pagina<Compra> buscar(FiltroCompras f, Paginacion paginacion) {
-        Page<CompraEntity> page = jpa.buscar(f.proveedorId(), f.desde(), f.hasta(), f.codigoProducto(),
+        Page<CompraEntity> page = jpa.buscar(f.proveedorId(), f.desde(), f.hasta(), f.codigoProducto(), f.codigo(),
                 PageRequest.of(paginacion.pagina() - 1, paginacion.tamano()));
         return new Pagina<>(page.getContent().stream().map(mapper::aDominio).toList(), page.getTotalElements(),
                 paginacion.pagina(), paginacion.tamano());

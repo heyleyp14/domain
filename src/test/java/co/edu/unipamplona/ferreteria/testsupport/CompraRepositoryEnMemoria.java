@@ -32,6 +32,7 @@ public class CompraRepositoryEnMemoria implements CompraRepositoryPort {
             if (f.desde() != null && c.getFecha().isBefore(f.desde())) continue;
             if (f.hasta() != null && c.getFecha().isAfter(f.hasta())) continue;
             if (f.codigoProducto() != null && c.getLineas().stream().noneMatch(l -> l.codigoProducto().equals(f.codigoProducto()))) continue;
+            if (f.codigo() != null && !Long.toString(c.getId()).startsWith(f.codigo().replace("%", ""))) continue;
             r.add(copia(c.getId(), c));
         }
         r.sort(Comparator.comparing(Compra::getFecha).thenComparing(Compra::getId).reversed());
