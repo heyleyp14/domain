@@ -2,6 +2,7 @@ package co.edu.unipamplona.ferreteria.application.service;
 
 import co.edu.unipamplona.ferreteria.application.port.in.CompraDetalle;
 import co.edu.unipamplona.ferreteria.application.port.in.CompraUseCase;
+import co.edu.unipamplona.ferreteria.application.port.in.ResumenCompras;
 import co.edu.unipamplona.ferreteria.application.port.in.command.ConsultarComprasQuery;
 import co.edu.unipamplona.ferreteria.application.port.in.command.ItemCompraCommand;
 import co.edu.unipamplona.ferreteria.application.port.in.command.RegistrarCompraCommand;
@@ -103,6 +104,14 @@ public class CompraService implements CompraUseCase {
         acceso.asegurarAdmin(actor, "consultar compras");
         Pagina<Compra> pagina = compras.buscar(filtro(q), paginacion);
         return new Pagina<>(conNombre(pagina.contenido()), pagina.total(), pagina.pagina(), pagina.tamano());
+    }
+
+    @Override
+    public ResumenCompras resumen(Actor actor) {
+        acceso.asegurarAdmin(actor, "consultar el resumen de compras");
+        LocalDate hoy = LocalDate.now(reloj);
+        LocalDate inicioMes = hoy.withDayOfMonth(1);
+        return new ResumenCompras(compras.contar(), compras.contarEntre(inicioMes, hoy), compras.totalEntre(inicioMes, hoy));
     }
 
     private FiltroCompras filtro(ConsultarComprasQuery q) {

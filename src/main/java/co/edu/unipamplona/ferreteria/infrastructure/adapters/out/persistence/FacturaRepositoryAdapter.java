@@ -14,6 +14,7 @@ import java.util.Locale;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -60,9 +61,21 @@ public class FacturaRepositoryAdapter implements FacturaRepositoryPort {
 
     @Override
     public Pagina<Factura> buscar(String texto, Paginacion paginacion) {
-        String patron = "%" + texto.toLowerCase(Locale.ROOT) + "%";
-        Page<FacturaEntity> page = jpa.buscar(patron,
-                PageRequest.of(paginacion.pagina() - 1, paginacion.tamano()));
+        return buscar(texto, null, null, null, paginacion);
+    }
+
+    @Override
+    public Pagina<Factura> buscar(String texto, Boolean anulada, Instant desde, String orden, Paginacion paginacion) {
+        String patron = texto == null || texto.isBlank()
+                ? null
+                : "%" + texto.toLowerCase(Locale.ROOT) + "%";
+        boolean antiguas = "ANTIGUAS".equalsIgnoreCase(orden);
+        Sort sort = antiguas
+                ? Sort.by(Sort.Order.asc("fecha"), Sort.Order.asc("id"))
+                : Sort.by(Sort.Order.desc("fecha"), Sort.Order.desc("id"));
+        Instant desdeFiltro = desde == null ? Instant.EPOCH : desde;
+        Page<FacturaEntity> page = jpa.buscar(patron, anulada, desdeFiltro,
+                PageRequest.of(paginacion.pagina() - 1, paginacion.tamano(), sort));
         return new Pagina<>(page.getContent().stream().map(mapper::aDominio).toList(), page.getTotalElements(),
                 paginacion.pagina(), paginacion.tamano());
     }

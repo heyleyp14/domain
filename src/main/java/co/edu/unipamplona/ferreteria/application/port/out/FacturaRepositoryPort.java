@@ -20,4 +20,9 @@ public interface FacturaRepositoryPort {
 
     /** Facturas cuyo número o cliente contienen el texto, de la más reciente a la más antigua. */
     Pagina<Factura> buscar(String texto, Paginacion paginacion);
+
+    /** Igual que {@link #buscar(String, Paginacion)} con filtros opcionales de estado, fecha y orden. */
+    default Pagina<Factura> buscar(String texto, Boolean anulada, Instant desde, String orden, Paginacion paginacion) {
+        return buscar(texto, paginacion);
+    }
 }

@@ -45,9 +45,13 @@ public class FacturaController {
     /** Listado de facturas: sin `q` devuelve todas; con `q` filtra por número o cliente. */
     @GetMapping
     public BusquedaFacturasR buscar(@RequestParam(required = false) String q,
+                                    @RequestParam(required = false) String estado,
+                                    @RequestParam(required = false) String fecha,
+                                    @RequestParam(required = false) String orden,
                                     @RequestParam(defaultValue = "1") int pagina,
                                     @RequestParam(defaultValue = "20") int tamano) {
-        return BusquedaFacturasR.de(ventas.buscar(ActorActual.obtener(), q, Paginacion.de(pagina, tamano)));
+        return BusquedaFacturasR.de(ventas.buscar(ActorActual.obtener(), q, estado, fecha, orden,
+                Paginacion.de(pagina, tamano)));
     }
 
     @GetMapping("/{numero}")

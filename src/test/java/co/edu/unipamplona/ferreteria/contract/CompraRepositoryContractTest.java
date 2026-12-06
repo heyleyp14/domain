@@ -96,4 +96,16 @@ public abstract class CompraRepositoryContractTest {
         assertTrue(fuera.contenido().isEmpty());
         assertEquals(3, fuera.total());
     }
+
+    @Test
+    void cuentaYSumaElHistorial() {
+        repo().guardar(compra(1, "2026-09-01", l("MAR-01", 2, "100")));
+        repo().guardar(compra(2, "2026-09-15", l("MAR-01", 1, "250")));
+        repo().guardar(compra(1, "2026-10-01", l("CLA-01", 1, "500")));
+
+        assertEquals(3, repo().contar());
+        assertEquals(2, repo().contarEntre(LocalDate.parse("2026-09-01"), LocalDate.parse("2026-09-30")));
+        assertEquals(Dinero.de("450"), repo().totalEntre(LocalDate.parse("2026-09-01"), LocalDate.parse("2026-09-30")));
+        assertEquals(Dinero.CERO, repo().totalEntre(LocalDate.parse("2025-01-01"), LocalDate.parse("2025-01-31")));
+    }
 }

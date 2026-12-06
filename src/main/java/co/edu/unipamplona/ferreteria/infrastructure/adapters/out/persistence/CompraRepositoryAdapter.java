@@ -12,6 +12,8 @@ import co.edu.unipamplona.ferreteria.infrastructure.adapters.out.persistence.ent
 import co.edu.unipamplona.ferreteria.infrastructure.adapters.out.persistence.entity.LineaCompraEntity;
 import co.edu.unipamplona.ferreteria.infrastructure.adapters.out.persistence.mapper.CompraMapper;
 import co.edu.unipamplona.ferreteria.infrastructure.adapters.out.persistence.repository.CompraJpaRepository;
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
@@ -70,5 +72,21 @@ public class CompraRepositoryAdapter implements CompraRepositoryPort {
                 .map(l -> new PrecioCompra(l.getCompra().getId(), l.getCompra().getProveedorId(),
                         l.getCompra().getFecha(), Dinero.de(l.getPrecioUnitario())))
                 .toList();
+    }
+
+    @Override
+    public long contar() {
+        return jpa.count();
+    }
+
+    @Override
+    public long contarEntre(LocalDate desde, LocalDate hasta) {
+        return jpa.countByFechaBetween(desde, hasta);
+    }
+
+    @Override
+    public Dinero totalEntre(LocalDate desde, LocalDate hasta) {
+        BigDecimal total = jpa.totalEntre(desde, hasta);
+        return total == null ? Dinero.CERO : Dinero.de(total);
     }
 }
