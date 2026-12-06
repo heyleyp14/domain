@@ -13,10 +13,21 @@ export function obtenerFactura(numero: string): Promise<FacturaResponse> {
 }
 
 /** Lista las facturas o las filtra por número o cliente, de la más reciente a la más antigua. */
-export function buscarFacturas(q = '', pagina = 1, tamano = 20): Promise<BusquedaFacturasResponse> {
+export interface FiltrosFacturas {
+  estado?: 'EMITIDA' | 'ANULADA'
+  fecha?: 'HOY' | '7D' | '30D' | 'TODAS'
+  orden?: 'RECIENTES' | 'ANTIGUAS'
+}
+
+export function buscarFacturas(
+  q = '', pagina = 1, tamano = 20, filtros: FiltrosFacturas = {},
+): Promise<BusquedaFacturasResponse> {
   const params = new URLSearchParams({ pagina: String(pagina), tamano: String(tamano) })
   const texto = q.trim()
   if (texto) params.set('q', texto)
+  if (filtros.estado) params.set('estado', filtros.estado)
+  if (filtros.fecha) params.set('fecha', filtros.fecha)
+  if (filtros.orden) params.set('orden', filtros.orden)
   return apiGet<BusquedaFacturasResponse>(`/facturas?${params.toString()}`)
 }
 

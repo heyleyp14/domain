@@ -16,7 +16,8 @@ export function servidorFalso(rutas: Record<string, Manejador>) {
     llamadas.push({ metodo, url, cuerpo: typeof init.body === 'string' ? JSON.parse(init.body) : init.body })
     // Like the real services: every route except login and register needs the Bearer token. This catches
     // requests sent before the session is wired (a page that loads data on mount after a reload).
-    const publica = ['/api/auth/login', '/api/auth/register'].includes(url.pathname)
+    const publica = ['/api/auth/login', '/api/auth/register', '/api/auth/verify-email', '/api/auth/resend-verification']
+      .includes(url.pathname)
     if (!publica && !new Headers(init.headers).get('Authorization')?.startsWith('Bearer ')) {
       return respuestaJson(401, { status: 401, mensaje: 'No autenticado: falta un token válido' })
     }
@@ -49,6 +50,7 @@ export function producto(codigo: string, extra: Partial<ProductoResponse> = {}):
   return {
     id: 1, codigo, nombre: `Producto ${codigo}`, precioBase: 25000, aplicaIva: true, precioFinal: 29750,
     stock: 12, stockBajo: false, activo: true, proveedorId: 1, proveedorNombre: 'Distribuidora Andina', auditoria,
+    categoria: 'HERRAMIENTAS', codigoBarras: null, imagenUrl: null,
     ...extra,
   }
 }

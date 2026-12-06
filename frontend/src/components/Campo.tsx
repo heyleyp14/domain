@@ -8,12 +8,14 @@ interface BaseProps {
   error?: string
   ayuda?: string
   className?: string
+  ocultarEtiqueta?: boolean
+  controlClassName?: string
 }
 
-function Envoltura({ id, label, error, ayuda, className, children }: BaseProps & { children: ReactNode }) {
+function Envoltura({ id, label, error, ayuda, className, ocultarEtiqueta, children }: BaseProps & { children: ReactNode }) {
   return (
     <div className={cn('flex flex-col gap-1.5', className)}>
-      <label htmlFor={id} className="text-sm font-medium">{label}</label>
+      <label htmlFor={id} className={cn('text-sm font-medium', ocultarEtiqueta && 'sr-only')}>{label}</label>
       {children}
       {error ? (
         <p id={`${id}-error`} className="text-xs text-destructive">{error}</p>
@@ -27,11 +29,12 @@ function Envoltura({ id, label, error, ayuda, className, children }: BaseProps &
 type TextoProps = BaseProps & Omit<ComponentProps<'input'>, 'id'>
 
 /** Text input with its label, help and inline error, wired for screen readers. */
-export function CampoTexto({ id, label, error, ayuda, className, ...props }: TextoProps) {
+export function CampoTexto({ id, label, error, ayuda, className, ocultarEtiqueta, controlClassName, ...props }: TextoProps) {
   return (
-    <Envoltura id={id} label={label} error={error} ayuda={ayuda} className={className}>
+    <Envoltura id={id} label={label} error={error} ayuda={ayuda} className={className} ocultarEtiqueta={ocultarEtiqueta}>
       <Input
         id={id}
+        className={controlClassName}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${id}-error` : ayuda ? `${id}-ayuda` : undefined}
         {...props}
@@ -43,14 +46,14 @@ export function CampoTexto({ id, label, error, ayuda, className, ...props }: Tex
 type SelectProps = BaseProps & Omit<ComponentProps<'select'>, 'id'>
 
 /** Native select with the same label, help and error wiring as `CampoTexto`. */
-export function CampoSelect({ id, label, error, ayuda, className, children, ...props }: SelectProps) {
+export function CampoSelect({ id, label, error, ayuda, className, ocultarEtiqueta, controlClassName, children, ...props }: SelectProps) {
   return (
-    <Envoltura id={id} label={label} error={error} ayuda={ayuda} className={className}>
+    <Envoltura id={id} label={label} error={error} ayuda={ayuda} className={className} ocultarEtiqueta={ocultarEtiqueta}>
       <select
         id={id}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${id}-error` : ayuda ? `${id}-ayuda` : undefined}
-        className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+        className={cn('flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50', controlClassName)}
         {...props}
       >
         {children}

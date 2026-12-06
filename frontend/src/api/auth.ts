@@ -4,6 +4,8 @@
 export interface RegisterRequest {
   username: string
   password: string
+  /** Obligatorio en el auto-registro público; AuthCore envía el enlace de verificación. */
+  email?: string
   imageUrl?: string
 }
 
@@ -11,6 +13,8 @@ export interface RegisterResponse {
   id: number
   username: string
   imageUrl?: string | null
+  /** true cuando la cuenta debe verificar el correo antes de poder iniciar sesión. */
+  emailVerificationRequired?: boolean
 }
 
 export interface LoginRequest {

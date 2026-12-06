@@ -3,7 +3,39 @@
 
 export type ErroresCampo<C extends string> = Partial<Record<C, string>>
 
-export type CampoProducto = 'codigo' | 'nombre' | 'precioBase' | 'stockInicial' | 'proveedorId'
+export interface ErroresUsuario {
+  username?: string
+  email?: string
+  password?: string
+  repetir?: string
+}
+
+/** El auto-registro público exige un correo válido para poder verificar la cuenta. */
+export function validarEmail(email: string): string | undefined {
+  const valor = email.trim()
+  if (!valor) return 'El correo es obligatorio'
+  if (valor.length > 254 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(valor)) return 'Correo electrónico inválido'
+  return undefined
+}
+
+/**
+ * HU-1 pide al menos 8 caracteres con letras y números. AuthCore aplica la misma regla, así que la
+ * validación local solo adelanta el aviso antes de enviar.
+ */
+export function validarUsuario(username: string, password: string, repetir: string): ErroresUsuario {
+  const e: ErroresUsuario = {}
+  const u = username.trim()
+  if (!u) e.username = 'El usuario es obligatorio'
+  else if (u.length < 3 || u.length > 50) e.username = 'Entre 3 y 50 caracteres'
+  else if (/\s/.test(u)) e.username = 'Sin espacios'
+  if (password.length < 8 || !/[A-Za-z]/.test(password) || !/\d/.test(password)) {
+    e.password = 'Mínimo 8 caracteres, con letras y números'
+  }
+  if (repetir !== password) e.repetir = 'Las contraseñas no coinciden'
+  return e
+}
+
+export type CampoProducto = 'codigo' | 'nombre' | 'precioBase' | 'stockInicial' | 'proveedorId' | 'categoria' | 'codigoBarras'
 export type CampoProveedor = 'nombre' | 'telefono' | 'correo' | 'direccion'
 
 export interface FormProducto {
@@ -13,6 +45,8 @@ export interface FormProducto {
   aplicaIva: boolean
   stockInicial: string
   proveedorId: string
+  categoria: string
+  codigoBarras: string
 }
 
 export interface FormProveedor {
@@ -51,6 +85,8 @@ export function validarProducto(f: FormProducto, editando: boolean): ErroresCamp
   else if (Number(precio) <= 0) e.precioBase = 'El precio debe ser mayor que cero'
 
   if (!f.proveedorId) e.proveedorId = 'Seleccione el proveedor'
+  if (!f.categoria) e.categoria = 'Seleccione la categoría'
+  if (f.codigoBarras.trim().length > 60) e.codigoBarras = 'El código de barras no puede superar 60 caracteres'
   return e
 }
 
@@ -108,6 +144,10 @@ export const ETIQUETAS_PRODUCTO: Record<string, CampoProducto> = {
   'stock inicial': 'stockInicial',
   stock: 'stockInicial',
   proveedor: 'proveedorId',
+  categoría: 'categoria',
+  categoria: 'categoria',
+  'código de barras': 'codigoBarras',
+  'codigo de barras': 'codigoBarras',
 }
 
 export const ETIQUETAS_PROVEEDOR: Record<string, CampoProveedor> = {

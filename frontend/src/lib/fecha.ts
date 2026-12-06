@@ -23,3 +23,15 @@ const FECHA_CORTA = new Intl.DateTimeFormat('es-CO', { day: 'numeric', month: 's
 export function formatearDiaCorto(dia: string): string {
   return FECHA_CORTA.format(new Date(`${dia}T00:00:00Z`))
 }
+
+/** Suma días a un AAAA-MM-DD sin cruzar husos horarios. */
+export function sumarDias(dia: string, dias: number): string {
+  const fecha = new Date(`${dia}T00:00:00Z`)
+  fecha.setUTCDate(fecha.getUTCDate() + dias)
+  return fecha.toISOString().slice(0, 10)
+}
+
+/** Primer día del mes de la fecha dada (por defecto, hoy en Bogotá). */
+export function inicioDeMes(dia: string = hoyEnBogota()): string {
+  return `${dia.slice(0, 7)}-01`
+}
