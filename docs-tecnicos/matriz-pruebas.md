@@ -1,7 +1,7 @@
 # Matriz de pruebas (RNF-13)
 
 Cada fila es un criterio de aceptación del backlog refinado (`docs/1.1_PB_Inicial_authcore_Ferreteria_Grupo1.xlsx`),
-copiado **textual**, con la prueba que lo demuestra. Total: **61 criterios** · Cubierto: 54 · NO CUMPLE (D2): 3 · Parcial: 2 · Revisión manual: 2.
+copiado **textual**, con la prueba que lo demuestra. Total: **64 criterios** · Cubierto: 59 · NO CUMPLE (D2): 1 · Parcial: 2 · Revisión manual: 2.
 
 ## Última ejecución (30/10/2026)
 
@@ -9,7 +9,8 @@ copiado **textual**, con la prueba que lo demuestra. Total: **61 criterios** · 
 |---|---|---|
 | Domain: unitarias, casos de uso, contrato (memoria y JPA), REST, concurrencia, PDF, JWT, ArchUnit | `mvn -B verify` | todas las pruebas, 0 fallas, 0 errores |
 | Punta a punta HU-1 a HU-12 con los servicios reales | `./scripts/humo.sh` | 51 pasos OK, código 0 |
-| Criterios de AuthCore que requieren mirar la base y los logs | `./scripts/verificar-authcore.sh` | 9 OK, 0 fallas, 5 brechas D2 |
+| Criterios de AuthCore que requieren mirar la base y los logs | `./scripts/verificar-authcore.sh` | 12 OK, 0 fallas, 2 brechas D2 (HU-4 401/403) |
+| Registro y login de AuthCore (unitarias, sin MySQL) | `bash gradlew test --tests '*AuthServiceRegisterTest' --tests '*RateLimiterTest' --tests '*PublicAuthRateLimitFilterTest'` (desde `authcore/`) | 21 pruebas, 0 fallas (05/12/2026) |
 | Rendimiento de búsqueda (RNF-07) | `./scripts/rendimiento.sh` | Percentil 95: 0,065 s con 5.000 productos |
 | Rutas documentadas (RNF-14) | `python3 -I scripts/verificar-openapi.py` | 20 de 20 |
 | Interfaz (frontend): sesión, roles y las 9 pantallas | `cd frontend && npm test` | 82 pruebas, 0 fallas (31/10/2026) |
@@ -21,7 +22,7 @@ copiado **textual**, con la prueba que lo demuestra. Total: **61 criterios** · 
 | **Cubierto** | Una prueba automatizada falla si el criterio deja de cumplirse |
 | **Parcial** | Cubierto en un servicio o en parte del criterio; la nota dice qué falta |
 | **Revisión manual** | Verificado leyendo el código o la configuración; no hay prueba automatizada |
-| **NO CUMPLE (D2)** | AuthCore no lo cumple; no se corrige porque es código del profesor (ver `pendientes-del-equipo.md`, D2). Lo detecta `verificar-authcore.sh` |
+| **NO CUMPLE (D2)** | AuthCore no lo cumple (brecha D2 pendiente). Lo detecta `verificar-authcore.sh` |
 
 Nombres de prueba: `Clase.metodo` en `src/test/java/...`; los pasos de los scripts aparecen entre « ».
 Las pruebas de interfaz (Vitest) están en `frontend/src/**/*.test.tsx`: una por pantalla, con el mismo número de tarea (T3.x) que citan las notas.
@@ -33,12 +34,14 @@ Las pruebas de interfaz (Vitest) están en `frontend/src/**/*.test.tsx`: una por
 | # | Criterio (textual del backlog refinado) | Prueba que lo cubre | Estado | Nota |
 |---|---|---|---|---|
 | 1 | El sistema permite registrar un usuario nuevo con username/email y password. | humo.sh: «HU-1 registro»; verificar-authcore.sh: «HU-1 registro responde 201» | **Cubierto** |  |
-| 2 | Si el email ya está registrado, el sistema rechaza el registro con un mensaje de error claro. | humo.sh: «HU-1 duplicado» (409) | **Cubierto** | AuthCore valida el username repetido; no distingue email, porque no hay campo email. |
-| 3 | La contraseña debe tener al menos 8 caracteres, incluyendo letras y números. | verificar-authcore.sh: «HU-1 acepta una contraseña de 6 caracteres…», «…sin números» | **NO CUMPLE (D2)** | AuthCore exige 6 caracteres sin regla de letras y números. La interfaz (T3.9) aplica la regla de 8. |
-| 4 | Al registrarse exitosamente, el sistema retorna código HTTP 201 y los datos básicos del usuario (sin la contraseña). | humo.sh: «HU-1 registro»; verificar-authcore.sh: «la respuesta no contiene la contraseña» | **Cubierto** |  |
-| 5 | El username/email se valida en formato correcto antes de procesar el registro. | verificar-authcore.sh: «HU-1 no valida el formato del usuario o email» | **NO CUMPLE (D2)** |  |
+| 2 | Si el email ya está registrado, el sistema rechaza el registro con un mensaje de error claro. | authcore: AuthServiceRegisterTest.rechazaUnCorreoDuplicado; Registro.test.tsx «muestra el 409 de correo repetido junto al campo correo» | **Cubierto** | Responde 409 con «Ya existe un usuario con el correo: …»; el username repetido conserva su propio mensaje. |
+| 3 | La contraseña debe tener al menos 8 caracteres, incluyendo letras y números. | authcore: AuthServiceRegisterTest.rechazaUnaPasswordCorta, rechazaUnaPasswordSinNumeros, rechazaUnaPasswordSinLetras; verificar-authcore.sh: «HU-1 contraseña de 6 caracteres rechazada», «HU-1 contraseña sin números rechazada» | **Cubierto** | Regla aplicada en `AuthService` y en `RegisterRequest`. |
+| 4 | Al registrarse exitosamente, el sistema retorna código HTTP 201 y los datos básicos del usuario (sin la contraseña). | humo.sh: «HU-1 registro»; verificar-authcore.sh: «la respuesta no contiene la contraseña»; Registro.test.tsx «crea la cuenta por el registro público…» | **Cubierto** | La respuesta añade `emailVerificationRequired`, sin token ni contraseña. |
+| 5 | El username/email se valida en formato correcto antes de procesar el registro. | authcore: AuthServiceRegisterTest.rechazaUnUsernameCorto, rechazaUnUsernameConEspaciosInternos; Registro.test.tsx «valida sin llamar al servidor: usuario, correo, contraseña y confirmación» y «exige el correo electrónico» | **Cubierto** | Username: 3 a 50 caracteres, sin espacios. Email: formato válido y máximo 254; obligatorio en el auto-registro del frontend. |
 | 6 | El usuario recién registrado queda con el rol USER por defecto. | verificar-authcore.sh: «HU-1 el usuario nuevo queda con rol USER» | **Cubierto** |  |
 | 7 | La contraseña nunca se retorna en la respuesta ni se escribe en los logs del sistema. | verificar-authcore.sh: «la respuesta no contiene la contraseña», «la contraseña no aparece en los logs» | **Cubierto** |  |
+| 8 | La cuenta creada con correo recibe un enlace de verificación de un solo uso, válido 24 horas. | authcore: AuthServiceRegisterTest.registraConCorreoPendienteYEnviaEnlace, verificaElCorreoConElTokenEnviado; VerificarCorreo.test.tsx «verifica el token del enlace…» | **Cubierto** | Se guarda solo el hash SHA-256 del token; al verificar se borra. |
+| 9 | El login se bloquea hasta verificar el correo; las cuentas sin correo siguen entrando. | authcore: AuthServiceRegisterTest.bloqueaElLoginSiElCorreoNoEstaVerificado, permiteElLoginSinCorreo; Login.test.tsx aviso de verificación pendiente | **Cubierto** | 403 con «Debes verificar tu correo antes de iniciar sesión». |
 
 ### HU-2 · Iniciar sesión con mis credenciales (AuthCore)
 
@@ -47,6 +50,7 @@ Las pruebas de interfaz (Vitest) están en `frontend/src/**/*.test.tsx`: una por
 | 1 | Dado credenciales válidas, el sistema retorna un JWT y código HTTP 200. | humo.sh: «HU-2 login correcto» | **Cubierto** |  |
 | 2 | Dado credenciales inválidas, el sistema retorna 401 sin revelar si falló el usuario o la contraseña. | humo.sh: «HU-2 clave errónea», «HU-2 usuario inexistente» (mismo mensaje) | **Cubierto** |  |
 | 3 | El JWT retornado incluye el id del usuario y su(s) rol(es). | domain (JUnit): JwtTokenValidatorTest.tokenValido; humo.sh: «HU-6 USER GET productos» (el domain lee los roles del token real) | **Cubierto** |  |
+| 4 | Una cuenta con correo sin verificar no puede iniciar sesión. | authcore: AuthServiceRegisterTest.bloqueaElLoginSiElCorreoNoEstaVerificado; VerificarCorreo.test.tsx reenvío del enlace | **Cubierto** | 403; las cuentas sin correo (ADMIN/seed) no se ven afectadas. |
 
 ### HU-3 · asignar un rol (ADMIN, USER, etc.) a un usuario existente (AuthCore)
 

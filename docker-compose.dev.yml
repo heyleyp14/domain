@@ -14,6 +14,11 @@ services:
     build:
       context: .
       dockerfile: docker/authcore.dev.Dockerfile
+    environment:
+      # Los scripts E2E registran varios usuarios por corrida; en desarrollo no queremos que el
+      # limitador por IP los bloquee. Producción conserva los valores por defecto de AuthCore.
+      AUTHCORE_RATE_LIMIT_LOGIN_MAXREQUESTS: "1000"
+      AUTHCORE_RATE_LIMIT_REGISTER_MAXREQUESTS: "1000"
     volumes:
       - ../authcore:/app
       - authcore-build:/app/build

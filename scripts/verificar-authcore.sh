@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Checks the AuthCore acceptance criteria that humo.sh cannot see from HTTP alone (HU-1, HU-4, HU-5,
-# HU-6), by also looking at its database and logs. AuthCore is the professor's code and is not
-# modified: criteria it does not meet are reported as "NO CUMPLE (D2)" and do not fail the script.
-# The script fails (exit 1) only when something AuthCore does implement stops working.
+# HU-6), by also looking at its database and logs. AuthCore is maintained in this project: the only
+# remaining gap reported as "NO CUMPLE (D2)" is HU-4 (401 expected vs 403). The script fails (exit 1)
+# when a criterion that AuthCore already implements stops working.
 #
 # Usage (from domain/, with the system running):  ./scripts/verificar-authcore.sh
 # Env: AUTHCORE (default http://localhost:8081)
