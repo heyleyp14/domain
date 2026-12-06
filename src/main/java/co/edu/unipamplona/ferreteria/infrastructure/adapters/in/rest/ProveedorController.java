@@ -46,9 +46,12 @@ public class ProveedorController {
 
     @GetMapping
     public ProveedoresR listar(@RequestParam(required = false) String q,
+                               @RequestParam(required = false) String contacto,
+                               @RequestParam(required = false) String orden,
                                @RequestParam(defaultValue = "1") int pagina,
                                @RequestParam(defaultValue = "20") int tamano) {
-        return ProveedoresR.de(catalogo.listarProveedores(ActorActual.obtener(), q, Paginacion.de(pagina, tamano)));
+        return ProveedoresR.de(catalogo.listarProveedores(ActorActual.obtener(), q, contacto, orden,
+                Paginacion.de(pagina, tamano)));
     }
 
     @GetMapping("/{id}")

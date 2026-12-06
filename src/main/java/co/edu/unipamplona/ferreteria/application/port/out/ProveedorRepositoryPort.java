@@ -21,4 +21,9 @@ public interface ProveedorRepositoryPort {
 
     /** Igual que {@link #buscar(String)}, pero devuelve solo una página y el total. */
     Pagina<Proveedor> buscar(String texto, Paginacion paginacion);
+
+    /** Búsqueda paginada con filtro de contacto y orden. */
+    default Pagina<Proveedor> buscar(String texto, String contacto, String orden, Paginacion paginacion) {
+        return buscar(texto, paginacion);
+    }
 }

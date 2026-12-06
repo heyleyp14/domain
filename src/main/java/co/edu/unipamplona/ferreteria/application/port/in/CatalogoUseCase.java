@@ -22,9 +22,18 @@ public interface CatalogoUseCase {
 
     Pagina<Proveedor> listarProveedores(Actor actor, String texto, Paginacion paginacion);
 
+    default Pagina<Proveedor> listarProveedores(Actor actor, String texto, String contacto, String orden,
+                                                Paginacion paginacion) {
+        return listarProveedores(actor, texto, paginacion);
+    }
+
     ProductoDetalle registrarProducto(Actor actor, RegistrarProductoCommand comando);
 
     ProductoDetalle editarProducto(Actor actor, EditarProductoCommand comando);
+
+    ProductoDetalle subirImagen(Actor actor, String codigo, byte[] contenido, String tipoContenido);
+
+    ProductoDetalle eliminarImagen(Actor actor, String codigo);
 
     ProductoDetalle desactivarProducto(Actor actor, String codigo);
 

@@ -1,5 +1,6 @@
 package co.edu.unipamplona.ferreteria.infrastructure.adapters.out.persistence.entity;
 
+import co.edu.unipamplona.ferreteria.domain.model.CategoriaProducto;
 import co.edu.unipamplona.ferreteria.domain.model.UnidadMedida;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -46,6 +47,16 @@ public class ProductoEntity {
     @ColumnDefault("'UNIDAD'")
     private UnidadMedida unidadMedida;
 
+    @Enumerated(EnumType.STRING)
+    @Column(length = 30)
+    private CategoriaProducto categoria;
+
+    @Column(name = "codigo_barras", length = 60)
+    private String codigoBarras;
+
+    @Column(name = "imagen_url", length = 500)
+    private String imagenUrl;
+
     @Column(nullable = false)
     private boolean activo;
 
@@ -82,6 +93,12 @@ public class ProductoEntity {
     public void setProveedorId(long proveedorId) { this.proveedorId = proveedorId; }
     public UnidadMedida getUnidadMedida() { return unidadMedida; }
     public void setUnidadMedida(UnidadMedida unidadMedida) { this.unidadMedida = unidadMedida; }
+    public CategoriaProducto getCategoria() { return categoria; }
+    public void setCategoria(CategoriaProducto categoria) { this.categoria = categoria; }
+    public String getCodigoBarras() { return codigoBarras; }
+    public void setCodigoBarras(String codigoBarras) { this.codigoBarras = codigoBarras; }
+    public String getImagenUrl() { return imagenUrl; }
+    public void setImagenUrl(String imagenUrl) { this.imagenUrl = imagenUrl; }
     public boolean isActivo() { return activo; }
     public void setActivo(boolean activo) { this.activo = activo; }
     public String getCreadoPor() { return creadoPor; }

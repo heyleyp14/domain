@@ -19,4 +19,14 @@ public interface ProveedorJpaRepository extends JpaRepository<ProveedorEntity, L
     @Query(value = "select p from ProveedorEntity p where (:patron is null or p.nombreNormalizado like :patron) order by p.nombreNormalizado",
             countQuery = "select count(p) from ProveedorEntity p where (:patron is null or p.nombreNormalizado like :patron)")
     Page<ProveedorEntity> buscar(@Param("patron") String patron, Pageable pageable);
+
+    @Query(value = "select p from ProveedorEntity p where (:patron is null or p.nombreNormalizado like :patron)"
+            + " and (:contacto is null"
+            + " or (:contacto = 'TELEFONO' and p.telefono is not null and p.telefono <> '')"
+            + " or (:contacto = 'CORREO' and p.correo is not null and p.correo <> ''))",
+            countQuery = "select count(p) from ProveedorEntity p where (:patron is null or p.nombreNormalizado like :patron)"
+                    + " and (:contacto is null"
+                    + " or (:contacto = 'TELEFONO' and p.telefono is not null and p.telefono <> '')"
+                    + " or (:contacto = 'CORREO' and p.correo is not null and p.correo <> ''))")
+    Page<ProveedorEntity> buscar(@Param("patron") String patron, @Param("contacto") String contacto, Pageable pageable);
 }

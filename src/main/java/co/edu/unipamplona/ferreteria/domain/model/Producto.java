@@ -30,11 +30,15 @@ public class Producto {
     private int stock;
     private long proveedorId;
     private UnidadMedida unidadMedida;
+    private CategoriaProducto categoria;
+    private String codigoBarras;
+    private String imagenUrl;
     private boolean activo;
     private Auditoria auditoria;
 
     private Producto(Long id, String codigo, String nombre, Dinero precioBase, boolean aplicaIva, int stock, long proveedorId,
-                     UnidadMedida unidadMedida, boolean activo, Auditoria auditoria) {
+                     UnidadMedida unidadMedida, CategoriaProducto categoria, String codigoBarras, String imagenUrl,
+                     boolean activo, Auditoria auditoria) {
         this.id = id;
         this.codigo = codigo;
         this.nombre = nombre;
@@ -43,30 +47,49 @@ public class Producto {
         this.stock = stock;
         this.proveedorId = proveedorId;
         this.unidadMedida = unidadMedida == null ? UnidadMedida.UNIDAD : unidadMedida;
+        this.categoria = categoria == null ? CategoriaProducto.HERRAMIENTAS : categoria;
+        this.codigoBarras = codigoBarras;
+        this.imagenUrl = imagenUrl;
         this.activo = activo;
         this.auditoria = auditoria;
     }
 
     public static Producto registrar(String codigo, String nombre, BigDecimal precioBase, Boolean aplicaIva, Integer stockInicial,
                                      Long proveedorId, String usuario, Instant ahora) {
-        return registrar(codigo, nombre, precioBase, aplicaIva, stockInicial, proveedorId, null, usuario, ahora);
+        return registrar(codigo, nombre, precioBase, aplicaIva, stockInicial, proveedorId, null, null, null, usuario, ahora);
     }
 
     public static Producto registrar(String codigo, String nombre, BigDecimal precioBase, Boolean aplicaIva, Integer stockInicial,
                                      Long proveedorId, String unidadMedida, String usuario, Instant ahora) {
+        return registrar(codigo, nombre, precioBase, aplicaIva, stockInicial, proveedorId, unidadMedida, null, null, usuario, ahora);
+    }
+
+    public static Producto registrar(String codigo, String nombre, BigDecimal precioBase, Boolean aplicaIva, Integer stockInicial,
+                                     Long proveedorId, String unidadMedida, CategoriaProducto categoria, String codigoBarras,
+                                     String usuario, Instant ahora) {
         return new Producto(null, normalizarCodigo(codigo), nombre(nombre), precio(precioBase), aplicaIva(aplicaIva),
-                stockInicial(stockInicial), proveedor(proveedorId), UnidadMedida.deRegistro(unidadMedida), true,
+                stockInicial(stockInicial), proveedor(proveedorId), UnidadMedida.deRegistro(unidadMedida),
+                categoria == null ? CategoriaProducto.HERRAMIENTAS : categoria, codigoBarras(codigoBarras), null, true,
                 Auditoria.creada(usuario, ahora));
     }
 
     public static Producto reconstruir(Long id, String codigo, String nombre, Dinero precioBase, boolean aplicaIva, int stock,
                                        long proveedorId, boolean activo, Auditoria auditoria) {
-        return reconstruir(id, codigo, nombre, precioBase, aplicaIva, stock, proveedorId, UnidadMedida.UNIDAD, activo, auditoria);
+        return reconstruir(id, codigo, nombre, precioBase, aplicaIva, stock, proveedorId, UnidadMedida.UNIDAD,
+                CategoriaProducto.HERRAMIENTAS, null, null, activo, auditoria);
     }
 
     public static Producto reconstruir(Long id, String codigo, String nombre, Dinero precioBase, boolean aplicaIva, int stock,
                                        long proveedorId, UnidadMedida unidadMedida, boolean activo, Auditoria auditoria) {
-        return new Producto(id, codigo, nombre, precioBase, aplicaIva, stock, proveedorId, unidadMedida, activo, auditoria);
+        return reconstruir(id, codigo, nombre, precioBase, aplicaIva, stock, proveedorId, unidadMedida,
+                CategoriaProducto.HERRAMIENTAS, null, null, activo, auditoria);
+    }
+
+    public static Producto reconstruir(Long id, String codigo, String nombre, Dinero precioBase, boolean aplicaIva, int stock,
+                                       long proveedorId, UnidadMedida unidadMedida, CategoriaProducto categoria,
+                                       String codigoBarras, String imagenUrl, boolean activo, Auditoria auditoria) {
+        return new Producto(id, codigo, nombre, precioBase, aplicaIva, stock, proveedorId, unidadMedida, categoria,
+                codigoBarras, imagenUrl, activo, auditoria);
     }
 
     public static String normalizarCodigo(String c) {
@@ -105,13 +128,26 @@ public class Producto {
         return id;
     }
 
+    /** El código de barras es opcional; se guarda limpio y sin espacios sobrantes. */
+    private static String codigoBarras(String valor) {
+        if (valor == null || valor.isBlank()) return null;
+        String limpio = valor.trim();
+        if (limpio.length() > 60) throw new ValorInvalidoException("El código de barras no puede superar 60 caracteres");
+        return limpio;
+    }
+
     /** Edita los datos comerciales. El código y el stock no cambian por aquí. */
     public void editar(String nombre, BigDecimal precioBase, Boolean aplicaIva, Long proveedorId, String usuario, Instant ahora) {
-        editar(nombre, precioBase, aplicaIva, proveedorId, null, usuario, ahora);
+        editar(nombre, precioBase, aplicaIva, proveedorId, null, null, null, usuario, ahora);
     }
 
     public void editar(String nombre, BigDecimal precioBase, Boolean aplicaIva, Long proveedorId, String unidadMedida,
                        String usuario, Instant ahora) {
+        editar(nombre, precioBase, aplicaIva, proveedorId, unidadMedida, null, null, usuario, ahora);
+    }
+
+    public void editar(String nombre, BigDecimal precioBase, Boolean aplicaIva, Long proveedorId, String unidadMedida,
+                       CategoriaProducto categoria, String codigoBarras, String usuario, Instant ahora) {
         String n = nombre(nombre);
         Dinero p = precio(precioBase);
         boolean i = aplicaIva(aplicaIva);
@@ -124,6 +160,20 @@ public class Producto {
         this.aplicaIva = i;
         this.proveedorId = prov;
         this.unidadMedida = u;
+        if (categoria != null) this.categoria = categoria;
+        this.codigoBarras = codigoBarras(codigoBarras);
+        this.auditoria = auditoria.modificada(usuario, ahora);
+    }
+
+    /** Asigna la URL de la foto publicada en el almacenamiento externo. */
+    public void asignarImagen(String url, String usuario, Instant ahora) {
+        if (url == null || url.isBlank()) throw new ValorInvalidoException("La URL de la imagen es obligatoria");
+        this.imagenUrl = url.trim();
+        this.auditoria = auditoria.modificada(usuario, ahora);
+    }
+
+    public void quitarImagen(String usuario, Instant ahora) {
+        this.imagenUrl = null;
         this.auditoria = auditoria.modificada(usuario, ahora);
     }
 
@@ -184,6 +234,9 @@ public class Producto {
     public int getStock() { return stock; }
     public long getProveedorId() { return proveedorId; }
     public UnidadMedida getUnidadMedida() { return unidadMedida; }
+    public CategoriaProducto getCategoria() { return categoria; }
+    public String getCodigoBarras() { return codigoBarras; }
+    public String getImagenUrl() { return imagenUrl; }
     public boolean isActivo() { return activo; }
     public Auditoria getAuditoria() { return auditoria; }
 }
