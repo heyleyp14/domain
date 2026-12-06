@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { FacturaResponse } from '../api/domain'
 import { useCarritoStore } from '../stores/useCarritoStore'
 import { renderApp, tokenDePrueba } from '../test/utilidades'
@@ -37,7 +37,26 @@ describe('Carrito: líneas (T3.4, RF-11, RF-12, RF-13)', () => {
     expect(carrito().getByText('MAR-01')).toBeInTheDocument()
     expect(carrito().getByText('CLA-01')).toBeInTheDocument()
     expect(carrito().getByLabelText('Cantidad de MAR-01')).toHaveValue(2)
-    expect(screen.getByText(/Total estimado/).closest('p')).toHaveTextContent('60.691,30')
+    expect(screen.getAllByText('Total estimado')).toHaveLength(1)
+    expect(screen.getByText('Total estimado').parentElement).toHaveTextContent('60.691,30')
+    expect(screen.getByRole('heading', { name: 'Carrito de venta' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Añadir productos' })).toHaveAttribute('href', '/vender')
+    expect(screen.getByRole('button', { name: 'Vaciar carrito' })).toBeInTheDocument()
+    expect(screen.getByText('3 unidades en total')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Datos del cliente' })).toBeInTheDocument()
+    expect(screen.getByText('El total oficial se calculará al confirmar la venta.')).toBeInTheDocument()
+  })
+
+  it('permite añadir la dirección de forma opcional', async () => {
+    llenar()
+    servidorFalso({})
+    renderApp('/carrito', USER)
+
+    expect(screen.queryByLabelText('Dirección (opcional)')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Añadir dirección (opcional)' }))
+    const direccion = screen.getByLabelText('Dirección (opcional)')
+    await userEvent.type(direccion, 'Calle 10 #5-20')
+    expect(direccion).toHaveValue('Calle 10 #5-20')
   })
 
   it('ajusta cantidades sin pasar del stock y quita líneas', async () => {
@@ -80,12 +99,63 @@ describe('Carrito: líneas (T3.4, RF-11, RF-12, RF-13)', () => {
     expect(screen.queryByRole('button', { name: 'Confirmar venta' })).not.toBeInTheDocument()
   })
 
-  it('limpiar el carrito deja la venta sin confirmar', async () => {
+  it('limpiar el carrito pide confirmación y deja la venta sin confirmar', async () => {
     llenar()
     servidorFalso({})
     renderApp('/carrito', USER)
-    await userEvent.click(screen.getByRole('button', { name: 'Limpiar carrito' }))
+
+    await userEvent.click(screen.getByRole('button', { name: 'Vaciar carrito' }))
+    const dialogo = screen.getByRole('alertdialog')
+    expect(dialogo).toHaveTextContent('¿Vaciar el carrito?')
+    expect(dialogo).toHaveTextContent('2 líneas (3 unidades)')
+    expect(useCarritoStore.getState().lineas).toHaveLength(2)
+    expect(screen.getByRole('button', { name: 'Cancelar' })).toHaveFocus()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(useCarritoStore.getState().lineas).toHaveLength(2)
+    expect(screen.getByRole('button', { name: 'Vaciar carrito' })).toHaveFocus()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Vaciar carrito' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Sí, vaciar carrito' }))
     expect(screen.getByText('El carrito está vacío')).toBeInTheDocument()
+    expect(useCarritoStore.getState().lineas).toHaveLength(0)
+  })
+
+  it('anuncia el cambio y mueve el foco al quitar una línea', async () => {
+    llenar()
+    servidorFalso({})
+    renderApp('/carrito', USER)
+
+    await userEvent.click(carrito().getByRole('button', { name: 'Quitar CLA-01' }))
+
+    const aviso = screen.getByRole('status')
+    expect(aviso).toHaveTextContent('Quitado CLA-01')
+    expect(aviso).toHaveTextContent('Total estimado')
+    expect(carrito().getByLabelText('Cantidad de MAR-01')).toHaveFocus()
+  })
+
+  it('en móvil muestra una lista apilada con los mismos controles', async () => {
+    vi.stubGlobal('matchMedia', vi.fn().mockImplementation((consulta: string) => ({
+      matches: true,
+      media: consulta,
+      onchange: null,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    })))
+    llenar()
+    servidorFalso({})
+    renderApp('/carrito', USER)
+
+    const lista = screen.getByRole('list', { name: 'Carrito' })
+    expect(within(lista).getByText('MAR-01')).toBeInTheDocument()
+    expect(screen.queryByRole('table', { name: 'Carrito' })).not.toBeInTheDocument()
+
+    await userEvent.click(within(lista).getByRole('button', { name: 'Aumentar cantidad de MAR-01' }))
+    expect(within(lista).getByLabelText('Cantidad de MAR-01')).toHaveValue(3)
   })
 })
 
@@ -94,7 +164,7 @@ describe('Carrito: confirmar la venta (T3.4, RF-10, RF-14, RF-15)', () => {
     const srv = servidorFalso({ ...catalogo, 'POST /api/facturas': json(201, factura) })
     llenar()
     renderApp('/carrito', USER)
-    await userEvent.type(screen.getByLabelText('Nombre del cliente'), '  Ana Pérez ')
+    await userEvent.type(screen.getByLabelText(/Nombre del cliente/), '  Ana Pérez ')
     await userEvent.click(screen.getByRole('button', { name: 'Confirmar venta' }))
 
     expect(await screen.findByRole('status')).toHaveTextContent('Venta registrada: factura FAC-2026-000042')
@@ -107,7 +177,7 @@ describe('Carrito: confirmar la venta (T3.4, RF-10, RF-14, RF-15)', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Nueva venta' }))
     expect(await screen.findByRole('heading', { name: 'Vender' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /Ver carrito$/ })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Ver carrito/ })).toBeInTheDocument()
   })
 
   it('sin nombre del cliente marca el campo y no envía la venta', async () => {
@@ -115,7 +185,7 @@ describe('Carrito: confirmar la venta (T3.4, RF-10, RF-14, RF-15)', () => {
     llenar()
     renderApp('/carrito', USER)
     await userEvent.click(screen.getByRole('button', { name: 'Confirmar venta' }))
-    expect(screen.getByLabelText('Nombre del cliente')).toHaveAccessibleDescription('El nombre del cliente es obligatorio')
+    expect(screen.getByLabelText(/Nombre del cliente/)).toHaveAccessibleDescription('El nombre del cliente es obligatorio')
     expect(srv.llamadasA('POST /api/facturas')).toHaveLength(0)
   })
 
@@ -126,10 +196,10 @@ describe('Carrito: confirmar la venta (T3.4, RF-10, RF-14, RF-15)', () => {
     })
     llenar()
     renderApp('/carrito', USER)
-    await userEvent.type(screen.getByLabelText('Nombre del cliente'), 'Ana')
+    await userEvent.type(screen.getByLabelText(/Nombre del cliente/), 'Ana')
     await userEvent.click(screen.getByRole('button', { name: 'Confirmar venta' }))
     await waitFor(() =>
-      expect(screen.getByLabelText('Nombre del cliente')).toHaveAccessibleDescription('El nombre del cliente debe tener entre 2 y 100 caracteres'))
+      expect(screen.getByLabelText(/Nombre del cliente/)).toHaveAccessibleDescription('El nombre del cliente debe tener entre 2 y 100 caracteres'))
   })
 
   it('el 409 de stock lista cada faltante y conserva el carrito', async () => {
@@ -142,7 +212,7 @@ describe('Carrito: confirmar la venta (T3.4, RF-10, RF-14, RF-15)', () => {
     })
     llenar()
     renderApp('/carrito', USER)
-    await userEvent.type(screen.getByLabelText('Nombre del cliente'), 'Ana')
+    await userEvent.type(screen.getByLabelText(/Nombre del cliente/), 'Ana')
     await userEvent.click(screen.getByRole('button', { name: 'Confirmar venta' }))
 
     const alerta = await screen.findByRole('alert')
@@ -158,7 +228,7 @@ describe('Carrito: confirmar la venta (T3.4, RF-10, RF-14, RF-15)', () => {
     const srv = servidorFalso({ ...catalogo, 'POST /api/facturas': () => new Promise<Response>(r => { responder = r }) })
     llenar()
     renderApp('/carrito', USER)
-    await userEvent.type(screen.getByLabelText('Nombre del cliente'), 'Ana')
+    await userEvent.type(screen.getByLabelText(/Nombre del cliente/), 'Ana')
     await userEvent.dblClick(screen.getByRole('button', { name: 'Confirmar venta' }))
 
     expect(screen.getByRole('button', { name: 'Registrando venta...' })).toBeDisabled()
