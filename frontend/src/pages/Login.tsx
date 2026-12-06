@@ -1,17 +1,20 @@
 import { useState, type FormEvent } from 'react'
-import { Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
 import { ThemeToggle } from '../components/ThemeToggle'
 import { ApiError, authLogin } from '../api/client'
 
 export function Login() {
-  const [username, setUsername] = useState('')
+  const location = useLocation()
+  const registro = location.state as { usuarioRegistrado?: string; verificacionPendiente?: boolean } | null
+  const registrado = registro?.usuarioRegistrado
+  const verificacionPendiente = registro?.verificacionPendiente === true
+  const [username, setUsername] = useState(registrado ?? '')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [enviando, setEnviando] = useState(false)
   const { user, aviso, login } = useAuth()
   const navigate = useNavigate()
-  const location = useLocation()
 
   const destino = (location.state as { from?: { pathname?: string } } | null)?.from?.pathname || '/'
 
@@ -30,6 +33,7 @@ export function Login() {
       navigate(destino, { replace: true })
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) setError('Usuario o contraseña incorrectos')
+      else if (err instanceof ApiError && err.status === 429) setError('Demasiados intentos. Espere un momento e intente de nuevo.')
       else if (err instanceof ApiError) setError(err.message)
       else setError('No se pudo conectar con el servidor. Revise su conexión e intente de nuevo.')
     } finally {
@@ -55,7 +59,11 @@ export function Login() {
             <p>Ingresa con tu usuario para continuar.</p>
           </div>
           <form id="login-form" onSubmit={handleSubmit} aria-label="Inicio de sesión" noValidate>
-            {aviso && !error && <div className="aviso" role="status">{aviso}</div>}
+            {!error && (verificacionPendiente
+              ? <div className="aviso" role="status">Cuenta creada. Revisa tu correo y verifica la cuenta antes de ingresar.</div>
+              : registrado
+                ? <div className="aviso" role="status">Cuenta creada. Ingresa con tu contraseña.</div>
+                : aviso && <div className="aviso" role="status">{aviso}</div>)}
             {error && <div className="error" role="alert">{error}</div>}
             <div className="form-group">
               <label htmlFor="username">Usuario</label>
@@ -86,6 +94,9 @@ export function Login() {
               {enviando ? 'Entrando...' : 'Entrar'}
             </button>
           </form>
+          <p className="login-registro">
+            ¿No tienes cuenta? <Link to="/registro">Crear cuenta</Link>
+          </p>
         </section>
       </div>
     </main>

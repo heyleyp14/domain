@@ -3,6 +3,8 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider, PrivateRoute } from './auth/AuthContext'
 import { Layout } from './components/Layout'
 import { Login } from './pages/Login'
+import { Registro } from './pages/Registro'
+import { VerificarCorreo } from './pages/VerificarCorreo'
 import { Dashboard } from './pages/Dashboard'
 import { Productos } from './pages/Productos'
 import { Proveedores } from './pages/Proveedores'
@@ -31,6 +33,8 @@ export function AppRoutes() {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
+      <Route path="/registro" element={<Registro />} />
+      <Route path="/verificar-correo" element={<VerificarCorreo />} />
       <Route element={<ProtectedLayout />}>
         <Route path="/" element={<Dashboard />} />
         <Route path="/vender" element={<PuntoVenta />} />

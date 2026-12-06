@@ -11,12 +11,17 @@ info:
     el algoritmo es HS384. Claims: `sub` (usuario), `uid` (id), `roles` (lista) y `exp`. La duración la
     define `authcore.jwt.expiration-ms` (por defecto, 3.600.000 ms = 1 hora).
 
-    Diferencias conocidas con el backlog refinado (decisión D2, sin corregir porque AuthCore es código del
-    profesor):
-    - La contraseña exige al menos 6 caracteres; HU-1 pide 8, con letras y números.
-    - El nombre de usuario no se valida como email ni con otro formato (HU-1).
+    Diferencias conocidas con el backlog refinado (decisión D2) y correcciones aplicadas en este fork:
+    - La contraseña exige mínimo 8 caracteres, con letras y números (HU-1), tanto en el registro como
+      al validar directamente la API.
+    - El nombre de usuario exige entre 3 y 50 caracteres y no admite espacios (HU-1).
     - Las rutas protegidas responden **403** (no 401) cuando falta el token o es inválido (HU-4).
     - Al arrancar se crea el usuario `admin`, con una clave fija definida en `AdminBootstrapRunner`.
+    - El registro y el login están limitados por IP (ventana fija en memoria) y responden 429 al
+      superar el límite. El reenvío de verificación comparte el cupo del registro.
+    - Si el registro incluye `email`, la cuenta queda sin verificar y el login responde 403 hasta
+      consumir el enlace enviado por SMTP. Las cuentas sin email (por ejemplo, las que crea un ADMIN)
+      inician sesión como antes.
 servers:
   - url: http://localhost:8081
     description: Local (directo)
@@ -33,7 +38,10 @@ paths:
     post:
       tags: [Autenticación]
       summary: Registrar un usuario (HU-1)
-      description: Público. El usuario nuevo queda con el rol `USER`. La contraseña nunca se devuelve.
+      description: >
+        Público. El usuario nuevo queda con el rol `USER`. La contraseña nunca se devuelve. Si se
+        envía `email`, la cuenta queda sin verificar y se manda un enlace por SMTP; el frontend de
+        auto-registro lo exige, mientras que el alta desde ADMIN no lo envía.
       operationId: registrar
       security: []
       requestBody:
@@ -50,10 +58,11 @@ paths:
               schema: { $ref: '#/components/schemas/RegisterResponse' }
         '400': { $ref: '#/components/responses/Validacion' }
         '409':
-          description: El nombre de usuario ya existe.
+          description: El nombre de usuario o el correo ya existen.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
+        '429': { $ref: '#/components/responses/DemasiadasSolicitudes' }
 
   /api/auth/login:
     post:
@@ -79,6 +88,62 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: La cuenta tiene un correo sin verificar; primero debe consumir el enlace de verificación.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: 'Debes verificar tu correo antes de iniciar sesión' }
+        '429': { $ref: '#/components/responses/DemasiadasSolicitudes' }
+
+  /api/auth/verify-email:
+    get:
+      tags: [Autenticación]
+      summary: Verificar el correo de la cuenta
+      description: >
+        Público. Consume el token de un solo uso del enlace enviado por correo (válido 24 horas) y
+        marca la cuenta como verificada. Un token ausente, desconocido o vencido responde 400.
+      operationId: verificarCorreo
+      security: []
+      parameters:
+        - name: token
+          in: query
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Correo verificado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Mensaje' }
+              example: { mensaje: 'Correo verificado correctamente' }
+        '400':
+          description: El enlace no es válido o ya venció.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: 'El enlace de verificación no es válido o ya venció' }
+        '429': { $ref: '#/components/responses/DemasiadasSolicitudes' }
+
+  /api/auth/resend-verification:
+    post:
+      tags: [Autenticación]
+      summary: Reenviar el enlace de verificación
+      description: >
+        Público. Responde siempre 202, exista o no la cuenta o ya esté verificada, para no revelar
+        usuarios. Solo envía un correo nuevo cuando la cuenta existe y sigue sin verificar.
+      operationId: reenviarVerificacion
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ResendVerificationRequest' }
+      responses:
+        '202':
+          description: Solicitud aceptada (sin confirmar si la cuenta existe)
+        '400': { $ref: '#/components/responses/Validacion' }
+        '429': { $ref: '#/components/responses/DemasiadasSolicitudes' }
 
   /api/auth/users:
     get:
@@ -202,7 +267,20 @@ components:
       content:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
-          example: { error: 'password: password debe tener al menos 6 caracteres' }
+          example: { error: 'password: password debe tener al menos 8 caracteres' }
+    DemasiadasSolicitudes:
+      description: >-
+        Se superó el límite de intentos por IP. La IP se toma de `X-Real-IP` (que nginx sobrescribe
+        con la IP real) o del último valor de `X-Forwarded-For`; nunca del primero, que el cliente
+        puede falsificar. Espera al menos `Retry-After` segundos.
+      headers:
+        Retry-After:
+          schema: { type: integer }
+          description: Segundos que faltan para que se reinicie la ventana.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { error: 'Demasiadas solicitudes. Espere un momento e intente de nuevo.' }
     Prohibido:
       description: Sin token, con token inválido o vencido, o con un rol distinto de ADMIN. AuthCore responde 403 en todos estos casos (ver D2).
 
@@ -219,8 +297,25 @@ components:
       type: object
       required: [username, password]
       properties:
-        username: { type: string }
-        password: { type: string, format: password, minLength: 6 }
+        username:
+          type: string
+          minLength: 3
+          maxLength: 50
+          pattern: '^\S+$'
+          description: Sin espacios.
+        password:
+          type: string
+          format: password
+          minLength: 8
+          pattern: '^(?=.*[A-Za-z])(?=.*\d).{8,}$'
+          description: Mínimo 8 caracteres, con al menos una letra y un número.
+        email:
+          type: string
+          format: email
+          maxLength: 254
+          description: >-
+            Opcional en la API; obligatorio en el auto-registro del frontend. Si se envía, la cuenta
+            queda sin verificar y se manda un enlace por SMTP.
         imageUrl:
           type: string
           format: uri
@@ -235,6 +330,19 @@ components:
           type: string
           nullable: true
           description: URL de la imagen o null si no se envió al registrar.
+        emailVerificationRequired:
+          type: boolean
+          description: true cuando la cuenta debe verificar el correo antes de poder iniciar sesión.
+    Mensaje:
+      type: object
+      required: [mensaje]
+      properties:
+        mensaje: { type: string }
+    ResendVerificationRequest:
+      type: object
+      required: [username]
+      properties:
+        username: { type: string }
     LoginRequest:
       type: object
       required: [username, password]
