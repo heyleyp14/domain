@@ -13,6 +13,7 @@ import { Carrito } from './pages/Carrito'
 import { Facturas } from './pages/Facturas'
 import { Factura } from './pages/Factura'
 import { Compras } from './pages/Compras'
+import { RegistrarCompra } from './pages/RegistrarCompra'
 import { Comparar } from './pages/Comparar'
 import { ReporteDiario } from './pages/ReporteDiario'
 import { Usuarios } from './pages/Usuarios'
@@ -45,6 +46,7 @@ export function AppRoutes() {
         <Route path="/facturas/:numero" element={<Factura />} />
         <Route path="/perfil" element={<Perfil />} />
         <Route path="/compras" element={<SoloAdmin><Compras /></SoloAdmin>} />
+        <Route path="/compras/nueva" element={<SoloAdmin><RegistrarCompra /></SoloAdmin>} />
         <Route path="/comparar" element={<SoloAdmin><Comparar /></SoloAdmin>} />
         <Route path="/reporte" element={<SoloAdmin><ReporteDiario /></SoloAdmin>} />
         <Route path="/usuarios" element={<SoloAdmin><Usuarios /></SoloAdmin>} />
