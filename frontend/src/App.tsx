@@ -17,6 +17,7 @@ import { RegistrarCompra } from './pages/RegistrarCompra'
 import { Comparar } from './pages/Comparar'
 import { ReporteDiario } from './pages/ReporteDiario'
 import { Usuarios } from './pages/Usuarios'
+import { CrearUsuario } from './pages/CrearUsuario'
 import { Perfil } from './pages/Perfil'
 import './index.css'
 
@@ -50,6 +51,7 @@ export function AppRoutes() {
         <Route path="/comparar" element={<SoloAdmin><Comparar /></SoloAdmin>} />
         <Route path="/reporte" element={<SoloAdmin><ReporteDiario /></SoloAdmin>} />
         <Route path="/usuarios" element={<SoloAdmin><Usuarios /></SoloAdmin>} />
+        <Route path="/usuarios/nuevo" element={<SoloAdmin><CrearUsuario /></SoloAdmin>} />
       </Route>
       {/* Cualquier URL desconocida vuelve a Inicio en vez de dejar la pantalla en blanco. */}
       <Route path="*" element={<Navigate to="/" replace />} />

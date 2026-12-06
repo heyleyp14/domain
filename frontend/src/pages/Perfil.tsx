@@ -1,11 +1,21 @@
 import { useRef, useState, type ChangeEvent, type FormEvent } from 'react'
+import { Camera, ShieldCheck } from 'lucide-react'
 import { subirMiImagen } from '../api/usuarios'
 import { useAuth } from '../auth/useAuth'
+import { CampoTexto } from '../components/Campo'
 import { MensajeError } from '../components/FormFields'
+import { Button } from '../components/ui/button'
+import { Card } from '../components/ui/card'
 
 const CLAVE_NOMBRE = 'perfil-nombre'
 const MAX_BYTES = 2 * 1024 * 1024
 const TIPOS_PERMITIDOS = ['image/png', 'image/jpeg', 'image/webp']
+
+function claseRol(rol: string) {
+  return rol === 'ADMIN'
+    ? 'bg-[var(--pill-info-bg)] text-[var(--pill-info-ink)]'
+    : 'bg-[var(--pill-positive-bg)] text-[var(--pill-positive-ink)]'
+}
 
 export function Perfil() {
   const { user, actualizarImagen } = useAuth()
@@ -60,87 +70,135 @@ export function Perfil() {
   const inicial = (nombre || user?.username || 'U').charAt(0).toUpperCase()
 
   return (
-    <section className="flex flex-col gap-4 max-w-2xl">
-      <div>
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-1">
         <h1 className="text-2xl font-bold tracking-tight">Mi perfil</h1>
         <p className="text-sm text-muted-foreground">Información de tu cuenta y preferencias</p>
       </div>
 
-      <div className="rounded-lg border border-border bg-card p-5 flex flex-col gap-5">
-        <div className="flex items-center gap-4">
-          <div className="relative group">
-            {user?.imageUrl ? (
-              <img src={user.imageUrl} alt="Foto de perfil" className="h-20 w-20 rounded-full object-cover border border-border" />
-            ) : (
-              <div className="h-20 w-20 rounded-full bg-muted flex items-center justify-center text-2xl font-bold text-muted-foreground border border-border" aria-hidden="true">
-                {inicial}
-              </div>
-            )}
-            <button
-              type="button"
-              onClick={() => inputRef.current?.click()}
-              disabled={subiendo}
-              className="absolute inset-0 rounded-full bg-black/50 flex items-center justify-center opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity cursor-pointer disabled:cursor-wait"
-              aria-label={subiendo ? 'Subiendo foto de perfil' : 'Cambiar foto de perfil'}
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-white"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-            </button>
-            <input
-              ref={inputRef}
-              type="file"
-              accept="image/png,image/jpeg,image/webp"
-              className="sr-only"
-              aria-label="Subir foto de perfil"
-              onChange={onElegirFoto}
-            />
-          </div>
-          <div className="flex flex-col gap-1">
-            <p className="text-sm text-muted-foreground">Foto de perfil</p>
-            <p className="text-xs text-muted-foreground">
-              {subiendo ? 'Subiendo a Cloudinary...' : 'JPG, PNG o WebP. Máximo 2 MB.'}
-            </p>
-          </div>
-        </div>
-
-        <form onSubmit={onGuardar} className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="perfil-nombre" className="text-sm font-medium">Nombre de usuario</label>
-            <input
-              id="perfil-nombre"
-              type="text"
-              value={nombre}
-              onChange={e => setNombre(e.target.value)}
-              aria-describedby={error ? 'perfil-error' : undefined}
-              className="min-h-[44px] rounded-md border border-input bg-background px-3 py-2 text-sm"
-            />
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium">Roles</label>
-            <div className="flex gap-2 flex-wrap">
-              {(user?.roles ?? []).map(r => (
-                <span key={r} className="inline-flex items-center rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium">{r}</span>
-              ))}
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <Card className="p-5">
+          <form className="flex flex-col gap-5" onSubmit={onGuardar} noValidate aria-busy={guardando}>
+            <div className="flex flex-col gap-1">
+              <h2 className="text-base font-semibold">Foto de perfil</h2>
+              <p className="text-sm text-muted-foreground">
+                {subiendo ? 'Subiendo a Cloudinary...' : 'JPG, PNG o WebP. Máximo 2 MB.'}
+              </p>
             </div>
-          </div>
 
-          <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium">ID de usuario</label>
-            <p className="text-sm text-muted-foreground tabular-nums">{user?.id ?? '—'}</p>
-          </div>
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+              <div className="relative shrink-0">
+                {user?.imageUrl ? (
+                  <img src={user.imageUrl} alt="Foto de perfil"
+                    className="h-20 w-20 rounded-full border border-border object-cover" />
+                ) : (
+                  <div aria-hidden="true"
+                    className="flex h-20 w-20 items-center justify-center rounded-full border border-border bg-muted text-2xl font-bold text-muted-foreground">
+                    {inicial}
+                  </div>
+                )}
+              </div>
+              <div className="flex flex-col gap-2">
+                <Button type="button" variant="outline" size="sm" className="w-fit"
+                  onClick={() => inputRef.current?.click()} disabled={subiendo}>
+                  <Camera aria-hidden="true" />
+                  {subiendo ? 'Subiendo...' : 'Cambiar foto'}
+                </Button>
+                <p className="text-xs text-muted-foreground">La foto se publica en Cloudinary.</p>
+              </div>
+              <input
+                ref={inputRef}
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                className="sr-only"
+                aria-label="Subir foto de perfil"
+                onChange={onElegirFoto}
+              />
+            </div>
 
-          <div id="perfil-error">
-            <MensajeError mensaje={error} />
-          </div>
-          {mensaje && <p role="status" aria-live="polite" className="text-sm text-emerald-600">{mensaje}</p>}
+            <div className="flex flex-col gap-4 border-t border-border pt-5">
+              <div className="flex flex-col gap-1">
+                <h2 className="text-base font-semibold">Datos de la cuenta</h2>
+                <p className="text-sm text-muted-foreground">El nombre se guarda en este navegador.</p>
+              </div>
 
-          <div className="flex justify-end">
-          <button type="submit" disabled={guardando} className="min-h-[44px] px-4 py-2 rounded-md bg-black text-white hover:bg-gray-800 dark:bg-white dark:text-black dark:hover:bg-gray-200 font-medium text-sm disabled:opacity-50 disabled:pointer-events-none cursor-pointer">
-              {guardando ? 'Guardando...' : 'Guardar cambios'}
-            </button>
-          </div>
-        </form>
+              <CampoTexto
+                id="perfil-nombre"
+                label="Nombre de usuario"
+                value={nombre}
+                autoComplete="nickname"
+                onChange={e => setNombre(e.target.value)}
+                aria-describedby={error ? 'perfil-error' : undefined}
+              />
+
+              <div id="perfil-error">
+                <MensajeError mensaje={error} />
+              </div>
+              {mensaje && (
+                <p role="status" aria-live="polite"
+                  className="rounded-md border border-border bg-[var(--pill-positive-bg)] px-3 py-2 text-sm text-[var(--pill-positive-ink)]">
+                  {mensaje}
+                </p>
+              )}
+            </div>
+
+            <div className="flex justify-end border-t border-border pt-4">
+              <Button type="submit" className="w-full sm:w-auto" disabled={guardando}>
+                {guardando ? 'Guardando...' : 'Guardar cambios'}
+              </Button>
+            </div>
+          </form>
+        </Card>
+
+        <aside className="flex flex-col gap-3 lg:sticky lg:top-6">
+          <Card className="flex flex-col gap-4 p-5">
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+              <h2 className="text-base font-semibold">Tu cuenta</h2>
+            </div>
+
+            <div className="flex items-center gap-3">
+              {user?.imageUrl ? (
+                <img src={user.imageUrl} alt="" aria-hidden="true"
+                  className="h-12 w-12 shrink-0 rounded-full border border-border object-cover" />
+              ) : (
+                <div aria-hidden="true"
+                  className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-border bg-muted text-lg font-bold text-muted-foreground">
+                  {inicial}
+                </div>
+              )}
+              <div className="min-w-0">
+                <p className="truncate text-sm font-medium">{nombre || user?.username || 'Usuario'}</p>
+                <p className="truncate text-xs text-muted-foreground">@{user?.username ?? '—'}</p>
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <p className="text-sm font-medium">Roles</p>
+              <div className="flex flex-wrap gap-2">
+                {(user?.roles ?? []).map(r => (
+                  <span key={r}
+                    className={`inline-flex items-center rounded-[var(--radius-chip)] px-2 py-0.5 text-xs font-medium ${claseRol(r)}`}>
+                    {r}
+                  </span>
+                ))}
+                {(!user?.roles || user.roles.length === 0) && (
+                  <span className="text-sm text-muted-foreground">Sin roles</span>
+                )}
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-1">
+              <p className="text-sm font-medium">ID de usuario</p>
+              <p className="text-sm tabular-nums text-muted-foreground">{user?.id ?? '—'}</p>
+            </div>
+
+            <p className="border-t border-border pt-3 text-xs text-muted-foreground">
+              Los roles de tu cuenta los gestiona un administrador. El nombre se guarda solo en este navegador.
+            </p>
+          </Card>
+        </aside>
       </div>
-    </section>
+    </div>
   )
 }
