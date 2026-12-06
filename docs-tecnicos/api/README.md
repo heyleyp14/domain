@@ -22,5 +22,6 @@ cd docs-tecnicos/api && npx @redocly/cli@1.34.5 preview-docs domain-openapi.yaml
 ```
 
 `authcore-openapi.yaml` describe el comportamiento **actual** de AuthCore, incluidas sus
-diferencias con el backlog (decisión D2): la contraseña mínima es de 6 caracteres, no se valida el
-formato del usuario, y las rutas protegidas responden 403 en lugar de 401 cuando falta el token.
+diferencias con el backlog (decisión D2): la contraseña exige 8 caracteres con letras y números, el
+usuario exige 3 a 50 caracteres sin espacios, el registro y el login limitan intentos por IP, y las
+rutas protegidas responden 403 en lugar de 401 cuando falta el token.

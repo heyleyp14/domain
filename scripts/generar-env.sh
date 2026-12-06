@@ -21,6 +21,14 @@ POSTGRES_DB="ferreteria"
 POSTGRES_USER="ferreteria"
 # AdminBootstrapRunner hardcodes this password (D2); AuthCore ignores the variable for now.
 ADMIN_PASSWORD="admin123"
+# SMTP para verificar el correo del auto-registro (contraseña de aplicación).
+# Sin MAIL_HOST/USERNAME/PASSWORD el registro crea la cuenta pero no puede enviar el enlace.
+MAIL_HOST=
+MAIL_PORT=587
+MAIL_USERNAME=
+MAIL_PASSWORD=
+MAIL_FROM=
+MAIL_VERIFICATION_URL=http://localhost:8080/verificar-correo
 
 umask 077
 cat > "$ENV_FILE" <<EOF
@@ -34,6 +42,12 @@ POSTGRES_DB=$POSTGRES_DB
 POSTGRES_USER=$POSTGRES_USER
 POSTGRES_PASSWORD=$POSTGRES_PASSWORD
 ADMIN_PASSWORD=$ADMIN_PASSWORD
+MAIL_HOST=$MAIL_HOST
+MAIL_PORT=$MAIL_PORT
+MAIL_USERNAME=$MAIL_USERNAME
+MAIL_PASSWORD=$MAIL_PASSWORD
+MAIL_FROM=$MAIL_FROM
+MAIL_VERIFICATION_URL=$MAIL_VERIFICATION_URL
 NEGOCIO_NOMBRE="Ferretería Ambiente Murano 3D"
 NEGOCIO_NIT=
 NEGOCIO_DIRECCION=

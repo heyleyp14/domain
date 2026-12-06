@@ -16,6 +16,12 @@ Internet ──► puerto 80 ──► frontend (nginx)
             (red interna de Docker: ningún otro puerto queda expuesto)
 ```
 
+nginx reenvía la IP del cliente en `X-Real-IP` (cabecera que sobrescribe con la IP real de la conexión)
+y añade `X-Forwarded-For`. AuthCore usa `X-Real-IP` para la clave del limitador de intentos; si no está,
+toma el último `X-Forwarded-For`, nunca el primero, que el cliente puede falsificar. En producción
+`authcore:8081` no se publica (`docker-compose.prod.yml` reinicia sus puertos), así que solo nginx puede
+alcanzarlo.
+
 Se usan dos archivos de compose:
 - `docker-compose.yml`: el de siempre;
 - `docker-compose.prod.yml`: lo ajusta para producción. Publica solo el puerto 80, reinicia los servicios
@@ -102,6 +108,25 @@ chmod 600 .env
 
 El `.env` del servidor no sale del servidor: no lo copie, no lo suba ni lo pegue en un chat.
 
+### Correo de verificación (SMTP)
+
+El auto-registro público exige correo y bloquea el login hasta verificarlo. Complete en `.env` una
+cuenta SMTP con **contraseña de aplicación** (no la contraseña normal del buzón):
+
+```
+MAIL_HOST=smtp.gmail.com
+MAIL_PORT=587
+MAIL_USERNAME=cuenta@gmail.com
+MAIL_PASSWORD=<contraseña de aplicación>
+MAIL_FROM=cuenta@gmail.com
+MAIL_VERIFICATION_URL=http://<IP-PÚBLICA>/verificar-correo
+```
+
+Sin estas variables el registro crea la cuenta pero el envío falla en silencio (se registra en el
+log del servicio) y el usuario puede pedir el reenvío desde `/verificar-correo` cuando el SMTP quede
+configurado. En producción, `MAIL_VERIFICATION_URL` debe apuntar al dominio o IP públicos, no a
+`localhost`.
+
 ## 8. Levantar el sistema
 
 ```bash
@@ -170,8 +195,9 @@ AUTHCORE=http://localhost DOMAIN=http://localhost ./scripts/humo.sh
   sin cifrar, así que es aceptable para la demostración del curso, **no para la ferretería real**. Para
   producción real hacen falta un dominio y HTTPS (por ejemplo, Caddy o Certbot con Let's Encrypt delante del
   frontend). Eso queda como mejora.
-- Las demás brechas de AuthCore siguen abiertas: contraseñas de 6 caracteres, sin validar el formato del
-  usuario y 403 en lugar de 401. Ver D2 en `tareas/pendientes-del-equipo.md` y `./scripts/verificar-authcore.sh`.
+- Las demás brechas de AuthCore siguen abiertas: 403 en lugar de 401 en las rutas protegidas. La
+  contraseña (8 caracteres con letras y números), el formato del usuario y el límite de intentos ya se
+  alinearon con HU-1. Ver D2 en `tareas/pendientes-del-equipo.md` y `./scripts/verificar-authcore.sh`.
 
 ## 13. Problemas frecuentes
 
