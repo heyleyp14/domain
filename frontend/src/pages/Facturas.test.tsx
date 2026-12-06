@@ -43,6 +43,21 @@ describe('Facturas: listado y filtro (T3.5, HU-9)', () => {
     expect(srv.llamadasA('GET /api/facturas')[0].url.searchParams.get('q')).toBeNull()
   })
 
+  it('filtra por estado, fecha y orden en el servidor', async () => {
+    const srv = servidorFalso({ 'GET /api/facturas': json(200, lista()) })
+    renderApp('/facturas', USER)
+    await screen.findByRole('table', { name: 'Listado de facturas' })
+
+    await userEvent.selectOptions(screen.getByLabelText('Estado'), 'ANULADA')
+    await waitFor(() => expect(srv.llamadasA('GET /api/facturas').at(-1)!.url.searchParams.get('estado')).toBe('ANULADA'))
+
+    await userEvent.selectOptions(screen.getByLabelText('Fecha'), 'HOY')
+    await waitFor(() => expect(srv.llamadasA('GET /api/facturas').at(-1)!.url.searchParams.get('fecha')).toBe('HOY'))
+
+    await userEvent.selectOptions(screen.getByLabelText('Ordenar por'), 'ANTIGUAS')
+    await waitFor(() => expect(srv.llamadasA('GET /api/facturas').at(-1)!.url.searchParams.get('orden')).toBe('ANTIGUAS'))
+  })
+
   it('filtra mientras se escribe, con una sola consulta tras el debounce', async () => {
     const srv = servidorFalso({
       'GET /api/facturas': url => respuestaJson(200, url.searchParams.get('q') ? lista() : vacia()),

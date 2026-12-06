@@ -56,14 +56,14 @@ describe('Reporte diario (T3.8, HU-12, RF-17)', () => {
     expect(resumen['Total vendido']).toMatch(/59\.500,00/)
     expect(resumen['Facturas emitidas']).toBe('1')
     expect(resumen['Facturas anuladas']).toBe('1')
-    expect(within(region).getByText(/no suman en los totales/)).toBeInTheDocument()
+    expect(within(region).getByText(/suman/)).toHaveTextContent('no suman en los totales')
 
-    const productos = within(within(region).getByRole('table', { name: 'Productos vendidos' }))
-    expect(productos.getByText('Martillo de uña')).toBeInTheDocument()
+    const productos = within(region).getByRole('table', { name: 'Productos vendidos' })
+    expect(productos).toHaveTextContent('Martillo de uña')
 
     const facturas = within(region).getByRole('table', { name: 'Facturas del día' })
     const anulada = within(facturas).getByText('FAC-2026-000008').closest('tr')!
-    expect(within(anulada).getByText('Anulada')).toBeInTheDocument()
+    expect(anulada).toHaveTextContent('Anulada')
     expect(within(facturas).getByText('FAC-2026-000007').closest('tr')).toHaveTextContent('vendedor1')
   })
 
