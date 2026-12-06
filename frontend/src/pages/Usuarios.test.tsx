@@ -46,10 +46,24 @@ describe('Usuarios (T3.9, HU-1, HU-3)', () => {
     expect(within(vendedor).queryByText('ADMIN')).not.toBeInTheDocument()
   })
 
+  it('filtra por rol y usuario en el servidor', async () => {
+    const srv = servidor()
+    renderApp('/usuarios', ADMIN)
+    await screen.findByRole('table', { name: 'Usuarios registrados' })
+
+    await userEvent.selectOptions(screen.getByLabelText('Rol'), 'USER')
+    await waitFor(() => expect(srv.llamadasA('GET /api/auth/users').at(-1)!.url.searchParams.get('rol')).toBe('USER'))
+
+    await userEvent.type(screen.getByLabelText('Buscar usuario'), 'admin')
+    await waitFor(() => expect(srv.llamadasA('GET /api/auth/users').at(-1)!.url.searchParams.get('q')).toBe('admin'))
+  })
+
   it('crea un usuario por el registro público de AuthCore, sin enviar el token', async () => {
     const srv = servidor({ 'POST /api/auth/register': json(201, { id: 3, username: 'cajero2' }) })
     renderApp('/usuarios', ADMIN)
     await screen.findByRole('table', { name: 'Usuarios registrados' })
+    await userEvent.click(screen.getByRole('button', { name: '+ Crear usuario' }))
+    await screen.findByRole('form', { name: 'Crear usuario' })
     await llenar(' cajero2 ', 'Clave2026x')
 
     expect(await screen.findByRole('status')).toHaveTextContent('Usuario cajero2 creado con el rol USER')
@@ -58,13 +72,14 @@ describe('Usuarios (T3.9, HU-1, HU-3)', () => {
     const cabeceras = (globalThis.fetch as unknown as { mock: { calls: [unknown, RequestInit][] } }).mock.calls
       .find(([url]) => String(url).endsWith('/auth/register'))![1].headers as Headers
     expect(cabeceras.get('Authorization')).toBeNull()
-    await waitFor(() => expect(srv.llamadasA('GET /api/auth/users')).toHaveLength(2))
-    expect(crear().getByLabelText('Usuario')).toHaveValue('')
+    await waitFor(() => expect(srv.llamadasA('GET /api/auth/users').length).toBeGreaterThanOrEqual(2))
+    expect(screen.getByRole('heading', { name: 'Usuarios' })).toBeInTheDocument()
   })
 
   it('exige 8 caracteres con letras y números aunque AuthCore acepte 6 (D2), y que las claves coincidan', async () => {
     const srv = servidor()
-    renderApp('/usuarios', ADMIN)
+    renderApp('/usuarios/nuevo', ADMIN)
+    await screen.findByRole('form', { name: 'Crear usuario' })
     await llenar('cajero2', 'abcdef', 'otra')
     expect(crear().getByLabelText('Contraseña')).toHaveAccessibleDescription('Mínimo 8 caracteres, con letras y números')
     expect(crear().getByLabelText('Repita la contraseña')).toHaveAccessibleDescription('Las contraseñas no coinciden')
@@ -78,7 +93,8 @@ describe('Usuarios (T3.9, HU-1, HU-3)', () => {
 
   it('el 409 de usuario repetido aparece junto al campo usuario', async () => {
     servidor({ 'POST /api/auth/register': json(409, { error: 'Ya existe un usuario con username: vendedor1' }) })
-    renderApp('/usuarios', ADMIN)
+    renderApp('/usuarios/nuevo', ADMIN)
+    await screen.findByRole('form', { name: 'Crear usuario' })
     await llenar('vendedor1', 'Clave2026x')
     await waitFor(() =>
       expect(crear().getByLabelText('Usuario')).toHaveAccessibleDescription('Ya existe un usuario con username: vendedor1'))
