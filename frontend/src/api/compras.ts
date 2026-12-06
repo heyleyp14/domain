@@ -1,5 +1,5 @@
 import { apiGet, apiPost } from './client'
-import type { CompraRequest, CompraResponse, ComprasResponse } from './domain'
+import type { CompraRequest, CompraResponse, ComprasResponse, ResumenComprasResponse } from './domain'
 
 export interface FiltrosCompras {
   proveedorId?: string
@@ -29,6 +29,11 @@ export function listarCompras(filtros: FiltrosCompras = {}, pagina = 1): Promise
 
 export function obtenerCompra(codigo: string): Promise<CompraResponse> {
   return apiGet<CompraResponse>(`/compras/${encodeURIComponent(codigo.trim().toUpperCase())}`)
+}
+
+/** Totales del historial y del mes en curso. ADMIN only. */
+export function obtenerResumenCompras(): Promise<ResumenComprasResponse> {
+  return apiGet<ResumenComprasResponse>('/compras/resumen')
 }
 
 /** Autocompletado por código de compra completo o parcial; primero las más recientes. */

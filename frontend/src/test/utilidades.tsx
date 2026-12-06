@@ -23,10 +23,15 @@ export function tokenDePrueba(opciones: { sub?: string; roles?: Role[]; uid?: nu
  * Renders the real routes at a given URL, optionally with a stored session (as after a page reload).
  * `strict` reproduces the StrictMode double-mount of the real app (`main.tsx`).
  */
-export function renderApp(ruta: string, token?: string, { strict = false }: { strict?: boolean } = {}) {
+export function renderApp(
+  ruta: string,
+  token?: string,
+  { strict = false, estado }: { strict?: boolean; estado?: unknown } = {},
+) {
   if (token) sessionStorage.setItem('token', token)
+  const url = new URL(ruta, 'http://localhost')
   const arbol = (
-    <MemoryRouter initialEntries={[ruta]}>
+    <MemoryRouter initialEntries={[{ pathname: url.pathname, search: url.search, hash: url.hash, state: estado }]}>
       <AuthProvider>
         <AppRoutes />
       </AuthProvider>

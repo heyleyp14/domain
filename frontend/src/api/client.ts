@@ -79,6 +79,10 @@ export async function apiPut<T>(path: string, data: unknown): Promise<T> {
   return comoJson<T>(await solicitar(path, { method: 'PUT', body: JSON.stringify(data) }))
 }
 
+export async function apiDelete<T>(path: string): Promise<T> {
+  return comoJson<T>(await solicitar(path, { method: 'DELETE' }))
+}
+
 /** Sube un formulario multipart (por ejemplo, una imagen). El navegador fija el Content-Type con su boundary. */
 export async function apiPostForm<T>(path: string, formData: FormData): Promise<T> {
   return comoJson<T>(await solicitar(path, { method: 'POST', body: formData }))
@@ -108,4 +112,16 @@ export async function authLogin(data: LoginRequest): Promise<LoginResponse> {
 
 export async function authRegister(data: RegisterRequest): Promise<RegisterResponse> {
   return comoJson<RegisterResponse>(await solicitar('/auth/register', { method: 'POST', body: JSON.stringify(data) }, false))
+}
+
+/** Public AuthCore endpoint: consumes the single-use token of the verification link. */
+export async function authVerificarCorreo(token: string): Promise<{ mensaje: string }> {
+  return comoJson<{ mensaje: string }>(
+    await solicitar(`/auth/verify-email?token=${encodeURIComponent(token)}`, {}, false),
+  )
+}
+
+/** Public AuthCore endpoint: answers 202 whether or not the account exists, so it does not reveal users. */
+export async function authReenviarVerificacion(username: string): Promise<void> {
+  await solicitar('/auth/resend-verification', { method: 'POST', body: JSON.stringify({ username }) }, false)
 }

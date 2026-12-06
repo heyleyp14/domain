@@ -5,6 +5,25 @@
 /** Money as sent by the server: a JSON number with 2 decimals (Colombian pesos). Display only, never recalculate. */
 export type Dinero = number
 
+/** Categorías del catálogo; deben coincidir con CategoriaProducto del dominio. */
+export type CategoriaProducto =
+  | 'HERRAMIENTAS'
+  | 'MEDICION'
+  | 'ELECTRICO'
+  | 'PLOMERIA'
+  | 'PINTURA'
+  | 'TORNILLERIA'
+  | 'CONSTRUCCION'
+  | 'ADHESIVOS'
+  | 'ILUMINACION'
+  | 'SEGURIDAD'
+
+/** Filtro de existencias del catálogo. */
+export type EstadoStock = 'DISPONIBLE' | 'BAJO' | 'AGOTADO'
+
+/** Orden del catálogo. */
+export type OrdenProductos = 'NOMBRE' | 'PRECIO_ASC' | 'PRECIO_DESC' | 'STOCK_ASC' | 'STOCK_DESC'
+
 export interface Auditoria {
   creadoPor: string
   creadoEn: string // ISO 8601
@@ -46,6 +65,8 @@ export interface ProductoNuevoRequest {
   aplicaIva: boolean
   stockInicial: number
   proveedorId: number
+  categoria?: CategoriaProducto
+  codigoBarras?: string | null
 }
 
 export interface ProductoEdicionRequest {
@@ -53,6 +74,8 @@ export interface ProductoEdicionRequest {
   precioBase: number
   aplicaIva: boolean
   proveedorId: number
+  categoria?: CategoriaProducto
+  codigoBarras?: string | null
 }
 
 export interface ProductoResumenResponse {
@@ -64,6 +87,9 @@ export interface ProductoResumenResponse {
   stock: number
   stockBajo: boolean
   activo: boolean
+  categoria?: CategoriaProducto
+  codigoBarras?: string | null
+  imagenUrl?: string | null
 }
 
 export interface ProductoResponse extends ProductoResumenResponse {
@@ -176,6 +202,12 @@ export interface ComprasResponse {
   tamano: number
   totalPaginas: number
   compras: CompraResponse[]
+}
+
+export interface ResumenComprasResponse {
+  comprasRegistradas: number
+  comprasDelMes: number
+  totalDelMes: Dinero
 }
 
 // Comparación de precios

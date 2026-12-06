@@ -18,6 +18,12 @@ interface Props<T> {
   autoFocus?: boolean
   maximo?: number
   error?: string
+  /** Oculta visualmente la etiqueta sin quitarla del árbol accesible. */
+  ocultarEtiqueta?: boolean
+  /** Se ejecuta al pulsar Enter cuando el texto es un código completo. */
+  onEnter?: (valor: string) => void
+  /** Indica si el texto ya es un código completo y debe consultarse directamente. */
+  esCodigoCompleto?: (valor: string) => boolean
 }
 
 /**
@@ -37,6 +43,9 @@ export function BuscadorSugerencias<T>({
   autoFocus,
   maximo = 8,
   error,
+  ocultarEtiqueta,
+  onEnter,
+  esCodigoCompleto,
 }: Props<T>) {
   const id = useId()
   const listaId = `${id}-lista`
@@ -87,8 +96,14 @@ export function BuscadorSugerencias<T>({
       setActivo(i => Math.max(i - 1, 0))
     } else if (e.key === 'Enter') {
       e.preventDefault()
+      if (esCodigoCompleto?.(valor)) {
+        onEnter?.(valor)
+        setAbierto(false)
+        return
+      }
       const elegido = sugerencias[activo]
       if (mostrar && elegido) elegir(elegido)
+      else onEnter?.(valor)
     } else if (e.key === 'Escape') {
       setAbierto(false)
     }
@@ -96,7 +111,7 @@ export function BuscadorSugerencias<T>({
 
   return (
     <div className="relative flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-sm font-medium">{label}</label>
+      <label htmlFor={id} className={ocultarEtiqueta ? 'sr-only' : 'text-sm font-medium'}>{label}</label>
       <Input
         ref={entrada}
         id={id}
