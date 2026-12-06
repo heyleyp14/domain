@@ -3,12 +3,15 @@ import { ApiError } from '../api/client'
 import { crearProveedor, editarProveedor, listarProveedores, obtenerProveedor } from '../api/catalogo'
 import type { ProveedorDetalleResponse, ProveedorResponse, ProveedoresResponse } from '../api/domain'
 import { useAuth } from '../auth/useAuth'
-import { CampoTexto } from '../components/Campo'
+import { CampoSelect, CampoTexto } from '../components/Campo'
+import { EtiquetaStock } from '../components/EtiquetaStock'
 import { MensajeError } from '../components/FormFields'
 import { Paginador } from '../components/Paginador'
 import { Button } from '../components/ui/button'
+import { Eye, Pencil, Plus } from 'lucide-react'
 import { Card } from '../components/ui/card'
 import { useDebounce } from '../hooks/useDebounce'
+import { useEsMovil } from '../hooks/useMediaQuery'
 import { usePaginaUrl } from '../hooks/usePaginaUrl'
 import { formatearPesos } from '../lib/formato'
 import { TAMANO_PAGINA, paginaValida } from '../lib/paginacion'
@@ -102,7 +105,7 @@ function DetalleProveedor({ detalle, onCerrar, onCambiarPagina }: {
         <div className="flex min-w-0 flex-col gap-1">
           <h2 className="text-base font-semibold">{p.nombre}</h2>
           <p className="text-sm text-muted-foreground">
-            Teléfono: {p.telefono ?? 'Sin dato'} · Correo: {p.correo ?? 'Sin dato'} · Dirección: {p.direccion ?? 'Sin dato'}
+            ID: {p.id} · Teléfono: {p.telefono ?? 'Sin dato'} · Correo: {p.correo ?? 'Sin dato'} · Dirección: {p.direccion ?? 'Sin dato'}
           </p>
         </div>
         <Button type="button" variant="secondary" onClick={onCerrar}>Cerrar</Button>
@@ -118,11 +121,11 @@ function DetalleProveedor({ detalle, onCerrar, onCambiarPagina }: {
               <caption className="sr-only">Productos que suministra {p.nombre}</caption>
               <thead className="bg-muted/50 text-muted-foreground">
                 <tr>
-                  <th className="px-3 py-2 text-left font-medium">Código</th>
-                  <th className="px-3 py-2 text-left font-medium">Nombre</th>
+                  <th className="px-3 py-3 text-left font-medium">Código</th>
+                  <th className="px-3 py-3 text-left font-medium">Nombre</th>
                   <th className="px-3 py-2 text-right font-medium">Precio final</th>
                   <th className="px-3 py-2 text-right font-medium">Stock</th>
-                  <th className="px-3 py-2 text-left font-medium">Estado</th>
+                  <th className="px-3 py-3 text-left font-medium">Estado</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
@@ -132,11 +135,7 @@ function DetalleProveedor({ detalle, onCerrar, onCambiarPagina }: {
                     <td className="px-3 py-2">{pr.nombre}</td>
                     <td className="px-3 py-2 text-right tabular-nums">{formatearPesos(pr.precioFinal)}</td>
                     <td className="px-3 py-2 text-right tabular-nums">
-                      {pr.stock} {pr.stockBajo && (
-                        <span className="ml-1 inline-flex items-center rounded-full border border-[var(--pill-warning-line)] bg-[var(--pill-warning-bg)] px-1.5 py-0.5 text-xs font-medium text-[var(--pill-warning-ink)]">
-                          Stock bajo
-                        </span>
-                      )}
+                      {pr.stock} <EtiquetaStock stock={pr.stock} stockBajo={pr.stockBajo} />
                     </td>
                     <td className="px-3 py-2">{pr.activo ? 'Activo' : 'Inactivo'}</td>
                   </tr>
@@ -163,8 +162,11 @@ type Edicion = { modo: 'nuevo' } | { modo: 'editar'; proveedor: ProveedorRespons
 export function Proveedores() {
   const { hasRole } = useAuth()
   const esAdmin = hasRole('ADMIN')
+  const esMovil = useEsMovil()
   const { params, pagina, actualizar, irAPagina } = usePaginaUrl('pagina')
   const qUrl = params.get('q') ?? ''
+  const contactoUrl = params.get('contacto') ?? ''
+  const ordenUrl = params.get('orden') ?? ''
   const [texto, setTexto] = useState(qUrl)
   const q = useDebounce(texto.trim(), 300)
   const proveedorId = Number(params.get('proveedor')) || null
@@ -176,7 +178,7 @@ export function Proveedores() {
   const [error, setError] = useState<string | null>(null)
   const [aviso, setAviso] = useState<string | null>(null)
   const detalleRef = useRef<HTMLDivElement>(null)
-  const clave = JSON.stringify([q, pagina, version])
+  const clave = JSON.stringify([q, contactoUrl, ordenUrl, pagina, version])
   const ultimoQ = useRef(qUrl)
 
   useEffect(() => {
@@ -191,13 +193,19 @@ export function Proveedores() {
 
   useEffect(() => {
     let vigente = true
-    listarProveedores(q, pagina, TAMANO_PAGINA)
+    listarProveedores(
+      q,
+      pagina,
+      TAMANO_PAGINA,
+      contactoUrl ? (contactoUrl as 'TELEFONO' | 'CORREO') : undefined,
+      ordenUrl ? (ordenUrl as 'NOMBRE_ASC' | 'NOMBRE_DESC') : undefined,
+    )
       .then(r => vigente && setRespuesta({ clave, r }))
       .catch(e => vigente && setRespuesta({ clave, error: e instanceof Error ? e.message : 'No se pudieron cargar los proveedores' }))
     return () => {
       vigente = false
     }
-  }, [clave, q, pagina])
+  }, [clave, q, contactoUrl, ordenUrl, pagina])
 
   const actual = respuesta?.clave === clave ? respuesta : null
   const resultado = actual?.r ?? null
@@ -244,6 +252,13 @@ export function Proveedores() {
 
   const cerrarDetalle = () => actualizar({ proveedor: null, productosPagina: null })
 
+  const limpiar = () => {
+    setTexto('')
+    actualizar({ q: null, contacto: null, orden: null, pagina: null }, true)
+  }
+
+  const hayFiltro = Boolean(texto.trim() || qUrl || contactoUrl || ordenUrl)
+
   const alGuardar = (p: ProveedorResponse) => {
     setEdicion(null)
     setAviso(`Proveedor «${p.nombre}» guardado`)
@@ -259,6 +274,7 @@ export function Proveedores() {
         </div>
         {esAdmin && !edicion && (
           <Button type="button" onClick={() => { setAviso(null); setEdicion({ modo: 'nuevo' }) }}>
+            <Plus aria-hidden="true" />
             Nuevo proveedor
           </Button>
         )}
@@ -280,9 +296,26 @@ export function Proveedores() {
       )}
 
       <Card className="p-4">
-        <div role="search">
+        <div role="search" className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <CampoTexto id="buscar-proveedor" label="Buscar proveedor por nombre" type="search" value={texto}
-            onChange={e => setTexto(e.target.value)} autoComplete="off" placeholder="Ej.: Distribuidora Andina" />
+            onChange={e => setTexto(e.target.value)} autoComplete="off" placeholder="Ej.: Distribuidora Andina"
+            ocultarEtiqueta controlClassName="h-11" className="w-full sm:flex-1" />
+          <CampoSelect id="filtro-contacto" label="Contacto" value={contactoUrl}
+            onChange={e => actualizar({ contacto: e.target.value || null, pagina: null })}
+            ocultarEtiqueta controlClassName="h-11" className="w-full sm:w-44">
+            <option value="">Todos los contactos</option>
+            <option value="TELEFONO">Con teléfono</option>
+            <option value="CORREO">Con correo</option>
+          </CampoSelect>
+          <CampoSelect id="filtro-orden" label="Ordenar por" value={ordenUrl}
+            onChange={e => actualizar({ orden: e.target.value || null, pagina: null })}
+            ocultarEtiqueta controlClassName="h-11" className="w-full sm:w-44">
+            <option value="">Nombre (A-Z)</option>
+            <option value="NOMBRE_DESC">Nombre (Z-A)</option>
+          </CampoSelect>
+          <Button type="button" variant="outline" className="h-11 w-full sm:w-auto" onClick={limpiar} disabled={!hayFiltro}>
+            Limpiar
+          </Button>
         </div>
       </Card>
 
@@ -299,35 +332,71 @@ export function Proveedores() {
       <MensajeError mensaje={error ?? actual?.error ?? null} />
       {!actual && <div className="skeleton h-40 w-full" aria-hidden="true" />}
 
-      {lista && lista.length === 0 && <p className="text-sm text-muted-foreground">No se encontraron proveedores</p>}
+      {lista && lista.length === 0 && (
+        <Card className="flex flex-col items-center gap-2 px-4 py-12 text-center">
+          <p className="text-sm font-medium">No se encontraron proveedores</p>
+          <p className="text-sm text-muted-foreground">Prueba con otro nombre o quita los filtros.</p>
+        </Card>
+      )}
       {lista && lista.length > 0 && (
-        <div className="overflow-x-auto rounded-lg border border-border">
+        <Card className="overflow-hidden">
+          {esMovil ? (
+            <ul aria-label="Proveedores" className="divide-y divide-border">
+              {lista.map(p => (
+                <li key={p.id} className="flex flex-col gap-2 p-4">
+                  <div>
+                    <p className="font-medium">{p.nombre}</p>
+                    <p className="text-xs text-muted-foreground tabular-nums">ID {p.id} · {p.telefono ?? 'Sin teléfono'} · {p.correo ?? 'Sin correo'}</p>
+                    <p className="text-xs text-muted-foreground">{p.direccion ?? 'Sin dirección'}</p>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    <Button type="button" variant="secondary" size="sm" onClick={() => void verDetalle(p.id)}>
+                      <Eye aria-hidden="true" />
+                      Ver productos
+                    </Button>
+                    {esAdmin && (
+                      <Button type="button" variant="secondary" size="sm"
+                        onClick={() => { setAviso(null); setEdicion({ modo: 'editar', proveedor: p }) }}>
+                        <Pencil aria-hidden="true" />
+                        Editar
+                      </Button>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : (
+          <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <caption className="sr-only">Proveedores</caption>
-            <thead className="bg-muted/50 text-muted-foreground">
+            <thead className="border-b border-border bg-muted/40 text-left text-xs uppercase tracking-wide text-muted-foreground">
               <tr>
-                <th className="px-3 py-2 text-left font-medium">Nombre</th>
-                <th className="px-3 py-2 text-left font-medium">Teléfono</th>
-                <th className="px-3 py-2 text-left font-medium">Correo</th>
-                <th className="px-3 py-2 text-left font-medium">Dirección</th>
-                <th className="px-3 py-2 text-left font-medium">Acciones</th>
+                <th className="px-3 py-3 text-left font-medium">ID</th>
+                <th className="px-3 py-3 text-left font-medium">Nombre</th>
+                <th className="px-3 py-3 text-left font-medium">Teléfono</th>
+                <th className="px-3 py-3 text-left font-medium">Correo</th>
+                <th className="px-3 py-3 text-left font-medium">Dirección</th>
+                <th className="px-3 py-3 text-left font-medium">Acciones</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
               {lista.map(p => (
                 <tr key={p.id}>
-                  <td className="px-3 py-2 font-medium">{p.nombre}</td>
-                  <td className="px-3 py-2">{p.telefono ?? 'Sin dato'}</td>
-                  <td className="px-3 py-2">{p.correo ?? 'Sin dato'}</td>
-                  <td className="px-3 py-2">{p.direccion ?? 'Sin dato'}</td>
-                  <td className="px-3 py-2">
+                  <td className="px-3 py-3 tabular-nums text-muted-foreground">{p.id}</td>
+                  <td className="px-3 py-3 font-medium">{p.nombre}</td>
+                  <td className="px-3 py-3">{p.telefono ?? 'Sin dato'}</td>
+                  <td className="px-3 py-3">{p.correo ?? 'Sin dato'}</td>
+                  <td className="px-3 py-3">{p.direccion ?? 'Sin dato'}</td>
+                  <td className="px-3 py-3">
                     <div className="flex flex-wrap gap-1.5">
                       <Button type="button" variant="secondary" size="sm" onClick={() => void verDetalle(p.id)}>
+                        <Eye aria-hidden="true" />
                         Ver productos
                       </Button>
                       {esAdmin && (
                         <Button type="button" variant="secondary" size="sm"
                           onClick={() => { setAviso(null); setEdicion({ modo: 'editar', proveedor: p }) }}>
+                          <Pencil aria-hidden="true" />
                           Editar
                         </Button>
                       )}
@@ -337,16 +406,18 @@ export function Proveedores() {
               ))}
             </tbody>
           </table>
-        </div>
-      )}
-      {resultado && lista && lista.length > 0 && (
-        <Paginador
-          pagina={resultado.pagina}
-          totalPaginas={resultado.totalPaginas}
-          total={resultado.total}
-          etiqueta={resultado.total === 1 ? 'proveedor' : 'proveedores'}
-          onCambiar={irAPagina}
-        />
+          </div>
+          )}
+          <div className="border-t border-border px-4 py-3">
+            <Paginador
+              pagina={resultado!.pagina}
+              totalPaginas={resultado!.totalPaginas}
+              total={resultado!.total}
+              etiqueta={resultado!.total === 1 ? 'proveedor' : 'proveedores'}
+              onCambiar={irAPagina}
+            />
+          </div>
+        </Card>
       )}
     </section>
   )

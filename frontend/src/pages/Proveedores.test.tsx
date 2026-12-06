@@ -10,26 +10,32 @@ const USER = tokenDePrueba({ roles: ['USER'] })
 describe('Proveedores (T3.3, HU-8)', () => {
   it('lista los proveedores y muestra los productos que suministra cada uno', async () => {
     servidorFalso({
-      'GET /api/proveedores': json(200, pagina('proveedores', [proveedor(1, 'Distribuidora Andina', { correo: 'ventas@andina.co' })])),
-      'GET /api/proveedores/1': json(200, {
-        proveedor: proveedor(1, 'Distribuidora Andina'),
-        totalProductos: 1,
+      'GET /api/proveedores': json(200, pagina('proveedores', [proveedor(42, 'Distribuidora Andina', { correo: 'ventas@andina.co' })])),
+      'GET /api/proveedores/42': json(200, {
+        proveedor: proveedor(42, 'Distribuidora Andina'),
+        totalProductos: 2,
         pagina: 1,
         tamano: 20,
         totalPaginas: 1,
-        productos: [producto('MAR-01', { stock: 2, stockBajo: true })],
+        productos: [
+          producto('MAR-01', { stock: 2, stockBajo: true }),
+          producto('AGO-01', { stock: 0, stockBajo: true }),
+        ],
       }),
     })
     renderApp('/proveedores', USER)
 
     const fila = (await screen.findByText('Distribuidora Andina')).closest('tr')!
+    expect(within(fila).getByText('42')).toBeInTheDocument()
     expect(within(fila).getByText('ventas@andina.co')).toBeInTheDocument()
     await userEvent.click(within(fila).getByRole('button', { name: 'Ver productos' }))
 
     const detalle = await screen.findByRole('region', { name: 'Detalle de Distribuidora Andina' })
-    expect(within(detalle).getByText('Productos que suministra (1)')).toBeInTheDocument()
+    expect(within(detalle).getByText(/ID: 42/)).toBeInTheDocument()
+    expect(within(detalle).getByText('Productos que suministra (2)')).toBeInTheDocument()
     expect(within(detalle).getByText('MAR-01')).toBeInTheDocument()
     expect(within(detalle).getByText('Stock bajo')).toBeInTheDocument()
+    expect(within(detalle).getByText('Sin stock')).toBeInTheDocument()
   })
 
   it('busca en el servidor por nombre', async () => {
@@ -38,6 +44,18 @@ describe('Proveedores (T3.3, HU-8)', () => {
     await userEvent.type(screen.getByLabelText('Buscar proveedor por nombre'), 'andina')
     await waitFor(() => expect(srv.llamadasA('GET /api/proveedores').at(-1)!.url.searchParams.get('q')).toBe('andina'))
     expect(await screen.findByText('No se encontraron proveedores')).toBeInTheDocument()
+  })
+
+  it('filtra por contacto y orden en el servidor', async () => {
+    const srv = servidorFalso({ 'GET /api/proveedores': json(200, pagina('proveedores', [proveedor(42, 'Distribuidora Andina')])) })
+    renderApp('/proveedores', USER)
+    await screen.findByText('Distribuidora Andina')
+
+    await userEvent.selectOptions(screen.getByLabelText('Contacto'), 'CORREO')
+    await waitFor(() => expect(srv.llamadasA('GET /api/proveedores').at(-1)!.url.searchParams.get('contacto')).toBe('CORREO'))
+
+    await userEvent.selectOptions(screen.getByLabelText('Ordenar por'), 'NOMBRE_DESC')
+    await waitFor(() => expect(srv.llamadasA('GET /api/proveedores').at(-1)!.url.searchParams.get('orden')).toBe('NOMBRE_DESC'))
   })
 
   it('un USER no puede crear ni editar proveedores', async () => {
