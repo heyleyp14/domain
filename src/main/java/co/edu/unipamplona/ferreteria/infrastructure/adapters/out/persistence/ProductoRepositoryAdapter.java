@@ -5,6 +5,8 @@ import co.edu.unipamplona.ferreteria.application.port.out.Pagina;
 import co.edu.unipamplona.ferreteria.application.port.out.Paginacion;
 import co.edu.unipamplona.ferreteria.application.port.out.ProductoRepositoryPort;
 import co.edu.unipamplona.ferreteria.domain.exception.ProductoNoEncontradoException;
+import co.edu.unipamplona.ferreteria.domain.model.EstadoStock;
+import co.edu.unipamplona.ferreteria.domain.model.OrdenProductos;
 import co.edu.unipamplona.ferreteria.domain.model.Producto;
 import co.edu.unipamplona.ferreteria.infrastructure.adapters.out.persistence.entity.ProductoEntity;
 import co.edu.unipamplona.ferreteria.infrastructure.adapters.out.persistence.mapper.ProductoMapper;
@@ -16,6 +18,7 @@ import java.util.Optional;
 import java.util.Set;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -60,15 +63,17 @@ public class ProductoRepositoryAdapter implements ProductoRepositoryPort {
 
     @Override
     public List<Producto> buscar(FiltroProductos f) {
-        return jpa.buscar(patron(f), f.soloActivos(), f.bajoStock(), Producto.UMBRAL_STOCK_BAJO, proveedores(f)).stream()
+        return jpa.buscar(patron(f), f.soloActivos(), f.bajoStock(), f.activo(), Producto.UMBRAL_STOCK_BAJO,
+                        f.categoria(), stockMinimo(f), stockMaximo(f), proveedores(f), orden(f)).stream()
                 .map(mapper::aDominio)
                 .toList();
     }
 
     @Override
     public Pagina<Producto> buscar(FiltroProductos f, Paginacion paginacion) {
-        Page<ProductoEntity> page = jpa.buscar(patron(f), f.soloActivos(), f.bajoStock(), Producto.UMBRAL_STOCK_BAJO,
-                proveedores(f), PageRequest.of(paginacion.pagina() - 1, paginacion.tamano()));
+        Page<ProductoEntity> page = jpa.buscar(patron(f), f.soloActivos(), f.bajoStock(), f.activo(),
+                Producto.UMBRAL_STOCK_BAJO, f.categoria(), stockMinimo(f), stockMaximo(f), proveedores(f),
+                PageRequest.of(paginacion.pagina() - 1, paginacion.tamano(), orden(f)));
         return new Pagina<>(page.getContent().stream().map(mapper::aDominio).toList(), page.getTotalElements(),
                 paginacion.pagina(), paginacion.tamano());
     }
@@ -94,5 +99,29 @@ public class ProductoRepositoryAdapter implements ProductoRepositoryPort {
         return (f.proveedoresCoincidentes() == null || f.proveedoresCoincidentes().isEmpty())
                 ? Set.of(-1L)
                 : f.proveedoresCoincidentes();
+    }
+
+    private Integer stockMinimo(FiltroProductos f) {
+        if (f.estadoStock() == EstadoStock.AGOTADO) return 0;
+        if (f.estadoStock() == EstadoStock.BAJO) return 1;
+        if (f.estadoStock() == EstadoStock.DISPONIBLE) return Producto.UMBRAL_STOCK_BAJO + 1;
+        return null;
+    }
+
+    private Integer stockMaximo(FiltroProductos f) {
+        if (f.estadoStock() == EstadoStock.AGOTADO) return 0;
+        if (f.estadoStock() == EstadoStock.BAJO) return Producto.UMBRAL_STOCK_BAJO;
+        return null;
+    }
+
+    private Sort orden(FiltroProductos f) {
+        OrdenProductos orden = f.orden() == null ? OrdenProductos.NOMBRE : f.orden();
+        return switch (orden) {
+            case PRECIO_ASC -> Sort.by(Sort.Order.asc("precioBase"), Sort.Order.asc("nombre").ignoreCase());
+            case PRECIO_DESC -> Sort.by(Sort.Order.desc("precioBase"), Sort.Order.asc("nombre").ignoreCase());
+            case STOCK_ASC -> Sort.by(Sort.Order.asc("stock"), Sort.Order.asc("nombre").ignoreCase());
+            case STOCK_DESC -> Sort.by(Sort.Order.desc("stock"), Sort.Order.asc("nombre").ignoreCase());
+            case NOMBRE -> Sort.by(Sort.Order.asc("nombre").ignoreCase(), Sort.Order.asc("codigo"));
+        };
     }
 }

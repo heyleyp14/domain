@@ -1,5 +1,6 @@
 package co.edu.unipamplona.ferreteria.infrastructure.config;
 
+import co.edu.unipamplona.ferreteria.application.port.out.AlmacenImagenPort;
 import co.edu.unipamplona.ferreteria.application.port.out.AlmacenPdfPort;
 import co.edu.unipamplona.ferreteria.application.port.out.CompraRepositoryPort;
 import co.edu.unipamplona.ferreteria.application.port.out.DatosNegocio;
@@ -52,8 +53,8 @@ public class BeanConfig {
 
     @Bean
     CatalogoService catalogoService(ProveedorRepositoryPort proveedores, ProductoRepositoryPort productos, TransaccionPort transaccion,
-                                    Clock reloj, PoliticaAcceso acceso) {
-        return new CatalogoService(proveedores, productos, transaccion, reloj, acceso);
+                                    Clock reloj, PoliticaAcceso acceso, AlmacenImagenPort almacenImagenes) {
+        return new CatalogoService(proveedores, productos, transaccion, reloj, acceso, almacenImagenes);
     }
 
     @Bean

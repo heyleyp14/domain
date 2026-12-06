@@ -7,6 +7,7 @@ import co.edu.unipamplona.ferreteria.application.port.in.ProveedorDetallePaginad
 import co.edu.unipamplona.ferreteria.application.port.in.ReporteDiarioPaginado;
 import co.edu.unipamplona.ferreteria.application.port.out.Pagina;
 import co.edu.unipamplona.ferreteria.domain.model.Auditoria;
+import co.edu.unipamplona.ferreteria.domain.model.CategoriaProducto;
 import co.edu.unipamplona.ferreteria.domain.model.ComparacionPrecios;
 import co.edu.unipamplona.ferreteria.domain.model.Factura;
 import co.edu.unipamplona.ferreteria.domain.model.LineaCompra;
@@ -42,10 +43,12 @@ public final class Respuestas {
     }
 
     public record ProductoResumenR(String codigo, String nombre, BigDecimal precioBase, boolean aplicaIva, BigDecimal precioFinal,
-                                   int stock, boolean stockBajo, boolean activo, UnidadMedida unidadMedida) {
+                                   int stock, boolean stockBajo, boolean activo, UnidadMedida unidadMedida,
+                                   CategoriaProducto categoria, String codigoBarras, String imagenUrl) {
         static ProductoResumenR de(Producto p) {
             return new ProductoResumenR(p.getCodigo(), p.getNombre(), p.getPrecioBase().valor(), p.isAplicaIva(),
-                    p.precioFinal().valor(), p.getStock(), p.stockBajo(), p.isActivo(), p.getUnidadMedida());
+                    p.precioFinal().valor(), p.getStock(), p.stockBajo(), p.isActivo(), p.getUnidadMedida(),
+                    p.getCategoria(), p.getCodigoBarras(), p.getImagenUrl());
         }
     }
 
@@ -60,12 +63,14 @@ public final class Respuestas {
 
     public record ProductoR(Long id, String codigo, String nombre, BigDecimal precioBase, boolean aplicaIva, BigDecimal precioFinal,
                             int stock, boolean stockBajo, boolean activo, Long proveedorId, String proveedorNombre,
-                            UnidadMedida unidadMedida, AuditoriaR auditoria) {
+                            UnidadMedida unidadMedida, CategoriaProducto categoria, String codigoBarras, String imagenUrl,
+                            AuditoriaR auditoria) {
         public static ProductoR de(ProductoDetalle d) {
             Producto p = d.producto();
             return new ProductoR(p.getId(), p.getCodigo(), p.getNombre(), p.getPrecioBase().valor(), p.isAplicaIva(),
                     p.precioFinal().valor(), p.getStock(), p.stockBajo(), p.isActivo(), d.proveedor().getId(),
-                    d.proveedor().getNombre(), p.getUnidadMedida(), AuditoriaR.de(p.getAuditoria()));
+                    d.proveedor().getNombre(), p.getUnidadMedida(), p.getCategoria(), p.getCodigoBarras(),
+                    p.getImagenUrl(), AuditoriaR.de(p.getAuditoria()));
         }
     }
 

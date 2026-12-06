@@ -15,6 +15,7 @@ import java.util.Locale;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -71,8 +72,18 @@ public class ProveedorRepositoryAdapter implements ProveedorRepositoryPort {
 
     @Override
     public Pagina<Proveedor> buscar(String texto, Paginacion paginacion) {
-        Page<ProveedorEntity> page = jpa.buscar(patron(texto),
-                PageRequest.of(paginacion.pagina() - 1, paginacion.tamano()));
+        return buscar(texto, null, null, paginacion);
+    }
+
+    @Override
+    public Pagina<Proveedor> buscar(String texto, String contacto, String orden, Paginacion paginacion) {
+        String filtroContacto = contacto == null || contacto.isBlank() ? null : contacto.toUpperCase(Locale.ROOT);
+        boolean descendente = "NOMBRE_DESC".equalsIgnoreCase(orden);
+        Sort sort = descendente
+                ? Sort.by(Sort.Order.desc("nombreNormalizado"))
+                : Sort.by(Sort.Order.asc("nombreNormalizado"));
+        Page<ProveedorEntity> page = jpa.buscar(patron(texto), filtroContacto,
+                PageRequest.of(paginacion.pagina() - 1, paginacion.tamano(), sort));
         return new Pagina<>(page.getContent().stream().map(mapper::aDominio).toList(), page.getTotalElements(),
                 paginacion.pagina(), paginacion.tamano());
     }

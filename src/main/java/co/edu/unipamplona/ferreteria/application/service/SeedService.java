@@ -125,13 +125,36 @@ public class SeedService implements SeedUseCase {
     }
 
     private List<Producto> crearProductos(List<Proveedor> proveedorList, Instant ahora) {
+        String[] nombres = {
+                "Martillo de uña 16 oz", "Flexómetro 5 m", "Destornillador Phillips #2",
+                "Llave ajustable 10\"", "Serrucho 18\"", "Codo PVC 1/2\"",
+                "Tubo PVC 1/2\" x 3 m", "Bombillo LED 9 W", "Cinta aislante",
+                "Cemento gris 50 kg", "Taladro percutor 650 W", "Juego de brocas 10 piezas",
+                "Candado de seguridad 50 mm", "Guantes de carnaza", "Pintura blanca 1 galón",
+                "Brocha 3\"", "Tornillo drywall 1\" (100 u)", "Pegamento de contacto 1/4 galón",
+                "Toma corriente doble", "Nivel de burbuja 24\""
+        };
+        CategoriaProducto[] categorias = {
+                CategoriaProducto.HERRAMIENTAS, CategoriaProducto.MEDICION, CategoriaProducto.HERRAMIENTAS,
+                CategoriaProducto.HERRAMIENTAS, CategoriaProducto.HERRAMIENTAS, CategoriaProducto.PLOMERIA,
+                CategoriaProducto.PLOMERIA, CategoriaProducto.ILUMINACION, CategoriaProducto.ELECTRICO,
+                CategoriaProducto.CONSTRUCCION, CategoriaProducto.HERRAMIENTAS, CategoriaProducto.HERRAMIENTAS,
+                CategoriaProducto.SEGURIDAD, CategoriaProducto.SEGURIDAD, CategoriaProducto.PINTURA,
+                CategoriaProducto.PINTURA, CategoriaProducto.TORNILLERIA, CategoriaProducto.ADHESIVOS,
+                CategoriaProducto.ELECTRICO, CategoriaProducto.MEDICION
+        };
+        int[] precios = {
+                28900, 18500, 12900, 34500, 27900, 3200, 12800, 9500, 4500, 38500,
+                189900, 24900, 21500, 8900, 45900, 7900, 6800, 18900, 11200, 23900
+        };
         List<Producto> list = new ArrayList<>();
         for (int i = 0; i < CANTIDAD; i++) {
             long proveedorId = proveedorList.get(i % CANTIDAD).getId();
             int stock = i < STOCK_BAJO.length ? STOCK_BAJO[i] : 20 + (i % 40);
+            String codigoBarras = "7700000000" + String.format("%03d", i + 1);
             Producto p = Producto.registrar("P-" + String.format("%03d", i + 1),
-                    "Producto " + (i + 1), BigDecimal.valueOf(10000 + i * 100),
-                    i % 2 == 0, stock, proveedorId, "admin", ahora);
+                    nombres[i], BigDecimal.valueOf(precios[i]), i % 2 == 0, stock, proveedorId,
+                    "UNIDAD", categorias[i], codigoBarras, "admin", ahora);
             list.add(productos.guardar(p));
         }
         return list;

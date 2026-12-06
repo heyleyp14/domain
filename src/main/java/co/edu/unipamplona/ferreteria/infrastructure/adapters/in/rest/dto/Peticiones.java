@@ -11,10 +11,20 @@ public final class Peticiones {
     public record Proveedor(String nombre, String telefono, String correo, String direccion) { }
 
     public record ProductoNuevo(String codigo, String nombre, BigDecimal precioBase, Boolean aplicaIva, Integer stockInicial,
-                                Long proveedorId, String unidadMedida) { }
+                                Long proveedorId, String unidadMedida, String categoria, String codigoBarras) {
+        public ProductoNuevo(String codigo, String nombre, BigDecimal precioBase, Boolean aplicaIva, Integer stockInicial,
+                             Long proveedorId, String unidadMedida) {
+            this(codigo, nombre, precioBase, aplicaIva, stockInicial, proveedorId, unidadMedida, null, null);
+        }
+    }
 
     public record ProductoEdicion(String nombre, BigDecimal precioBase, Boolean aplicaIva, Long proveedorId,
-                                  String unidadMedida) { }
+                                  String unidadMedida, String categoria, String codigoBarras) {
+        public ProductoEdicion(String nombre, BigDecimal precioBase, Boolean aplicaIva, Long proveedorId,
+                               String unidadMedida) {
+            this(nombre, precioBase, aplicaIva, proveedorId, unidadMedida, null, null);
+        }
+    }
 
     public record ItemVenta(String codigo, Integer cantidad) { }
 
