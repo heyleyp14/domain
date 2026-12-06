@@ -84,9 +84,22 @@ public class VentaService implements VentaUseCase {
 
     @Override
     public Pagina<Factura> buscar(Actor actor, String texto, Paginacion paginacion) {
+        return buscar(actor, texto, null, null, null, paginacion);
+    }
+
+    @Override
+    public Pagina<Factura> buscar(Actor actor, String texto, String estado, String fecha, String orden,
+                                  Paginacion paginacion) {
         acceso.asegurarUsuario(actor);
         String filtro = texto == null ? "" : texto.trim();
-        return facturas.buscar(filtro, paginacion);
+        Boolean anulada = "ANULADA".equalsIgnoreCase(estado) ? Boolean.TRUE
+                : "EMITIDA".equalsIgnoreCase(estado) ? Boolean.FALSE : null;
+        Instant desde = null;
+        if (fecha != null && !fecha.isBlank() && !"TODAS".equalsIgnoreCase(fecha)) {
+            int dias = "HOY".equalsIgnoreCase(fecha) ? 0 : "7D".equalsIgnoreCase(fecha) ? 6 : 29;
+            desde = LocalDate.now(reloj).minusDays(dias).atStartOfDay(reloj.getZone()).toInstant();
+        }
+        return facturas.buscar(filtro, anulada, desde, orden, paginacion);
     }
 
     @Override

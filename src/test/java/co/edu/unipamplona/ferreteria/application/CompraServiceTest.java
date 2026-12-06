@@ -3,6 +3,7 @@ package co.edu.unipamplona.ferreteria.application;
 import static org.junit.jupiter.api.Assertions.*;
 
 import co.edu.unipamplona.ferreteria.application.port.in.CompraDetalle;
+import co.edu.unipamplona.ferreteria.application.port.in.ResumenCompras;
 import co.edu.unipamplona.ferreteria.application.port.in.command.*;
 import co.edu.unipamplona.ferreteria.domain.exception.*;
 import co.edu.unipamplona.ferreteria.domain.model.*;
@@ -129,6 +130,21 @@ class CompraServiceTest {
         assertEquals(List.of(), codigos(new ConsultarComprasQuery(null, null, null, null, "CMP-000009")));
         assertThrows(ValorInvalidoException.class, () -> e.compra.listar(e.admin(), new ConsultarComprasQuery(null, "2026-10-01", "2026-09-01", null)));
         assertThrows(ValorInvalidoException.class, () -> e.compra.listar(e.admin(), new ConsultarComprasQuery(null, "mañana", null, null)));
+    }
+
+    @Test
+    @DisplayName("Resume las compras totales y las del mes en curso")
+    void resumeCompras() {
+        comprar(aceros, "2026-09-15", it("MAR-01", 1, "100"));
+        comprar(bodega, "2026-10-01", it("MAR-01", 2, "150"));
+        comprar(aceros, "2026-10-20", it("MAR-01", 1, "50"));
+
+        ResumenCompras r = e.compra.resumen(e.admin());
+
+        assertEquals(3, r.comprasRegistradas());
+        assertEquals(2, r.comprasDelMes());
+        assertEquals(Dinero.de("350"), r.totalDelMes());
+        assertThrows(AccesoDenegadoException.class, () -> e.compra.resumen(e.vendedor()));
     }
 
     private List<String> codigos(ConsultarComprasQuery q) {

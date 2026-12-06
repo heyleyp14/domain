@@ -16,6 +16,12 @@ public interface VentaUseCase {
     /** Busca facturas por número o nombre del cliente (mínimo 2 caracteres) para el autocompletado. */
     Pagina<Factura> buscar(Actor actor, String texto, Paginacion paginacion);
 
+    /** Filtros opcionales por estado, fecha y orden. */
+    default Pagina<Factura> buscar(Actor actor, String texto, String estado, String fecha, String orden,
+                                   Paginacion paginacion) {
+        return buscar(actor, texto, paginacion);
+    }
+
     /** Solo el ADMIN. Devuelve el stock de cada producto y deja la factura ANULADA. */
     Factura anular(Actor actor, String numero, String motivo);
 

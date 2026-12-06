@@ -17,4 +17,6 @@ public interface CompraUseCase {
     List<CompraDetalle> listar(Actor actor, ConsultarComprasQuery consulta);
 
     Pagina<CompraDetalle> listar(Actor actor, ConsultarComprasQuery consulta, Paginacion paginacion);
+
+    ResumenCompras resumen(Actor actor);
 }

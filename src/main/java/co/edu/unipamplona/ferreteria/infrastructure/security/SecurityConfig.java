@@ -32,8 +32,9 @@ public class SecurityConfig {
             .authorizeHttpRequests(a -> a
                 // Administrar proveedores y productos es del ADMIN.
                 .requestMatchers(HttpMethod.POST, "/api/proveedores", "/api/productos", "/api/productos/*/desactivar",
-                        "/api/productos/*/activar").hasRole("ADMIN")
+                        "/api/productos/*/activar", "/api/productos/*/imagen").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.PUT, "/api/proveedores/*", "/api/productos/*").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.DELETE, "/api/productos/*/imagen").hasRole("ADMIN")
                 // Compras, comparación de precios, anulaciones y reportes: solo ADMIN. (Va antes que la regla general de GET productos.)
                 .requestMatchers("/api/compras/**").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.GET, "/api/productos/*/comparacion-precios").hasRole("ADMIN")

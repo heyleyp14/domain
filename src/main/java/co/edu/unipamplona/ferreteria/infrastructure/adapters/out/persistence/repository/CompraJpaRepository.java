@@ -2,6 +2,7 @@ package co.edu.unipamplona.ferreteria.infrastructure.adapters.out.persistence.re
 
 import co.edu.unipamplona.ferreteria.infrastructure.adapters.out.persistence.entity.CompraEntity;
 import co.edu.unipamplona.ferreteria.infrastructure.adapters.out.persistence.entity.LineaCompraEntity;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import org.springframework.data.domain.Page;
@@ -62,4 +63,13 @@ public interface CompraJpaRepository extends JpaRepository<CompraEntity, Long> {
 
     @Query("select l from LineaCompraEntity l join fetch l.compra c where l.codigoProducto = :codigo order by c.fecha, c.id")
     List<LineaCompraEntity> buscarLineasPorProducto(@Param("codigo") String codigo);
+
+    long countByFechaBetween(LocalDate desde, LocalDate hasta);
+
+    @Query("""
+            select coalesce(sum(l.precioUnitario * l.cantidad), 0)
+            from LineaCompraEntity l
+            where l.compra.fecha between :desde and :hasta
+            """)
+    BigDecimal totalEntre(@Param("desde") LocalDate desde, @Param("hasta") LocalDate hasta);
 }

@@ -5,6 +5,7 @@ import co.edu.unipamplona.ferreteria.application.port.in.CompraDetalle;
 import co.edu.unipamplona.ferreteria.application.port.in.ProductoDetalle;
 import co.edu.unipamplona.ferreteria.application.port.in.ProveedorDetallePaginado;
 import co.edu.unipamplona.ferreteria.application.port.in.ReporteDiarioPaginado;
+import co.edu.unipamplona.ferreteria.application.port.in.ResumenCompras;
 import co.edu.unipamplona.ferreteria.application.port.out.Pagina;
 import co.edu.unipamplona.ferreteria.domain.model.Auditoria;
 import co.edu.unipamplona.ferreteria.domain.model.CategoriaProducto;
@@ -95,6 +96,12 @@ public final class Respuestas {
         public static ComprasR de(Pagina<CompraDetalle> p) {
             return new ComprasR(p.total(), p.pagina(), p.tamano(), p.totalPaginas(),
                     p.contenido().stream().map(CompraR::de).toList());
+        }
+    }
+
+    public record ResumenComprasR(long comprasRegistradas, long comprasDelMes, BigDecimal totalDelMes) {
+        public static ResumenComprasR de(ResumenCompras r) {
+            return new ResumenComprasR(r.comprasRegistradas(), r.comprasDelMes(), r.totalDelMes().valor());
         }
     }
 

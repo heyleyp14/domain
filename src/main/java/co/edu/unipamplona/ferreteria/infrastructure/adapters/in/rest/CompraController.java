@@ -8,6 +8,7 @@ import co.edu.unipamplona.ferreteria.application.port.out.Paginacion;
 import co.edu.unipamplona.ferreteria.infrastructure.adapters.in.rest.dto.Peticiones;
 import co.edu.unipamplona.ferreteria.infrastructure.adapters.in.rest.dto.Respuestas.CompraR;
 import co.edu.unipamplona.ferreteria.infrastructure.adapters.in.rest.dto.Respuestas.ComprasR;
+import co.edu.unipamplona.ferreteria.infrastructure.adapters.in.rest.dto.Respuestas.ResumenComprasR;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -37,6 +38,11 @@ public class CompraController {
                 : p.items().stream().map(i -> new ItemCompraCommand(i == null ? null : i.codigo(), i == null ? null : i.cantidad(),
                         i == null ? null : i.precioCompra())).toList();
         return CompraR.de(compras.registrar(ActorActual.obtener(), new RegistrarCompraCommand(p.proveedorId(), p.fecha(), items)));
+    }
+
+    @GetMapping("/resumen")
+    public ResumenComprasR resumen() {
+        return ResumenComprasR.de(compras.resumen(ActorActual.obtener()));
     }
 
     @GetMapping("/{codigo}")
