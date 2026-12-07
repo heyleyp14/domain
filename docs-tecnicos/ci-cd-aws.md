@@ -12,7 +12,7 @@ browser ──► CloudFront (HTTPS, ACM certificate)
 
 | Repository | Workflow | Trigger | What it does |
 |---|---|---|---|
-| `domain` | `ci.yml` | PR and push to `main` | `mvn verify` (Java 17) and frontend lint, unit tests and build (Node 20) |
+| `domain` | `ci.yml` | PR and push to `main` | `mvn verify` (Java 17) and frontend lint, unit tests and build (Node 24) |
 | `domain` | `deploy.yml` | CI green on `main`, or manual | Frontend: build → S3 → CloudFront invalidation. Backend: SSM runs `scripts/aws/desplegar-servidor.sh domain <sha>` on the EC2, then a smoke test |
 | `authcore` | `ci.yml` | PR and push to `main` | `gradlew check` (Java 21) against a MySQL 8.4 service container |
 | `authcore` | `deploy.yml` | CI green on `main`, or manual | SSM runs `scripts/aws/desplegar-servidor.sh authcore <sha>` (from this repository's checkout on the server), then a smoke test |
