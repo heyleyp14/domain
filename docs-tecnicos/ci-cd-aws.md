@@ -28,7 +28,10 @@ Both deploy workflows share the `deploy-production` concurrency group per reposi
 ## Server layout
 
 - Code: `~/ferreteria/authcore` and `~/ferreteria/domain`, cloned from `heyleyp14/*` (branch `main`).
-- Compose project `pi`; files selected by `COMPOSE_FILE` in `~/.bashrc` (`docker-compose.yml:docker-compose.prod.yml:docker-compose.rds.yml`). The RDS overlay and `.env` exist only on the server.
+- Compose project `pi`; files selected by `COMPOSE_FILE` in `~/.bashrc` (`docker-compose.yml:docker-compose.prod.yml:docker-compose.rds.yml:docker-compose.aws.yml`). These overlays and `.env` exist only on the server:
+  - `docker-compose.rds.yml`: points authcore and domain to Amazon RDS.
+  - `docker-compose.aws.yml`: turns the `frontend` service into a plain `nginx:1.27-alpine` that only proxies `/api/*` (config in `~/ferreteria/nginx-api.conf`; any other path returns 404). The React app is no longer served from the EC2.
+- Security group `seg-ec2-ferreteria`: port 80 is open only to the AWS-managed CloudFront origin-facing prefix list (`pl-b6a144df`); port 22 only to the admin IP. The EC2 cannot be reached directly over HTTP.
 - Previous code (from the `Juan-88/*` repositories) is kept in `~/ferreteria-juan88-20261207`.
 
 ## Rollback
