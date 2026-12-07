@@ -35,7 +35,12 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  */
 @SpringBootTest
 @AutoConfigureMockMvc
-@TestPropertySource(properties = "seguridad.jwt.secret-base64=" + FerreteriaRestTest.SECRETO_DE_PRUEBA)
+// Own in-memory database: the default one is shared by every test context in the JVM,
+// so data seeded by other test classes would change the counts asserted here.
+@TestPropertySource(properties = {
+        "seguridad.jwt.secret-base64=" + FerreteriaRestTest.SECRETO_DE_PRUEBA,
+        "spring.datasource.url=jdbc:h2:mem:ferreteria-rest;MODE=PostgreSQL;DB_CLOSE_DELAY=-1"
+})
 public class FerreteriaRestTest {
 
     public static final String SECRETO_DE_PRUEBA =
