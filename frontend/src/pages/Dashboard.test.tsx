@@ -63,9 +63,9 @@ describe('Inicio (T3.5, RF-17)', () => {
     renderApp('/', ADMIN)
 
     expect(await screen.findAllByText('Martillo de uña')).not.toHaveLength(0)
-    expect(screen.getByText(/119\.000,00/)).toBeInTheDocument()
+    expect(screen.getByText(/119\.000/)).toBeInTheDocument()
     expect(await screen.findByText('Total del periodo')).toBeInTheDocument()
-    expect(screen.getAllByText(/350\.000,00/)).not.toHaveLength(0)
+    expect(screen.getAllByText(/350\.000/)).not.toHaveLength(0)
     expect(screen.getByText(/Total facturado por día · últimos 3 meses/i)).toBeInTheDocument()
 
     expect(screen.queryByText('Pintura Azul')).not.toBeInTheDocument()
@@ -106,7 +106,7 @@ describe('Inicio (T3.5, RF-17)', () => {
 
     const figura = await screen.findByRole('figure', { name: 'Tendencia de ventas' })
     const resumen = within(figura).getByText(/Ventas por día del/)
-    expect(resumen).toHaveTextContent('350.000,00')
+    expect(resumen).toHaveTextContent('350.000')
     expect(resumen).toHaveTextContent('Mejor día')
   })
 

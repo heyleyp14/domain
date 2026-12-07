@@ -7,7 +7,9 @@ import { Registro } from './pages/Registro'
 import { VerificarCorreo } from './pages/VerificarCorreo'
 import { Dashboard } from './pages/Dashboard'
 import { Productos } from './pages/Productos'
+import { ProductoEditor } from './pages/ProductoEditor'
 import { Proveedores } from './pages/Proveedores'
+import { ProveedorEditor } from './pages/ProveedorEditor'
 import { PuntoVenta } from './pages/PuntoVenta'
 import { Carrito } from './pages/Carrito'
 import { Facturas } from './pages/Facturas'
@@ -42,7 +44,11 @@ export function AppRoutes() {
         <Route path="/vender" element={<PuntoVenta />} />
         <Route path="/carrito" element={<Carrito />} />
         <Route path="/productos" element={<Productos />} />
+        <Route path="/productos/nuevo" element={<SoloAdmin><ProductoEditor /></SoloAdmin>} />
+        <Route path="/productos/:codigo/editar" element={<SoloAdmin><ProductoEditor /></SoloAdmin>} />
         <Route path="/proveedores" element={<Proveedores />} />
+        <Route path="/proveedores/nuevo" element={<SoloAdmin><ProveedorEditor /></SoloAdmin>} />
+        <Route path="/proveedores/:id/editar" element={<SoloAdmin><ProveedorEditor /></SoloAdmin>} />
         <Route path="/facturas" element={<Facturas />} />
         <Route path="/facturas/:numero" element={<Factura />} />
         <Route path="/perfil" element={<Perfil />} />

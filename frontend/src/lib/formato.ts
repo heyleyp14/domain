@@ -1,4 +1,6 @@
-const PESOS = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 2 })
+const PESOS = new Intl.NumberFormat('es-CO', {
+  style: 'currency', currency: 'COP', minimumFractionDigits: 0, maximumFractionDigits: 0,
+})
 
 /** Formats an amount sent by the server. Display only: the official values always come from the server. */
 export function formatearPesos(valor: number): string {

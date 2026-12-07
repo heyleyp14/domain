@@ -16,8 +16,9 @@ export function servidorFalso(rutas: Record<string, Manejador>) {
     llamadas.push({ metodo, url, cuerpo: typeof init.body === 'string' ? JSON.parse(init.body) : init.body })
     // Like the real services: every route except login and register needs the Bearer token. This catches
     // requests sent before the session is wired (a page that loads data on mount after a reload).
-    const publica = ['/api/auth/login', '/api/auth/register', '/api/auth/verify-email', '/api/auth/resend-verification']
-      .includes(url.pathname)
+    const publica = !url.pathname.startsWith('/api')
+      || ['/api/auth/login', '/api/auth/register', '/api/auth/verify-email', '/api/auth/resend-verification']
+        .includes(url.pathname)
     if (!publica && !new Headers(init.headers).get('Authorization')?.startsWith('Bearer ')) {
       return respuestaJson(401, { status: 401, mensaje: 'No autenticado: falta un token válido' })
     }

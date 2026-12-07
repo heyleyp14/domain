@@ -438,27 +438,25 @@ log "--- RNF-09: Consistencia JSON/PDF ---"
 body=$(http_code 200 GET "$DOMAIN/api/facturas/$NUMERO_FACTURA" "" "Authorization: Bearer $TOKEN_ADMIN")
 TOTAL_JSON=$(echo "$body" | jq -r '.total')
 
-# Extraer total del PDF (formato colombiano: 119.000,00)
+# Extraer total del PDF (formato colombiano sin centavos: 119.000)
 PDF_TMP=$(mktemp --suffix=.pdf)
 descargar_pdf "$DOMAIN/api/facturas/$NUMERO_FACTURA/pdf" "$TOKEN_ADMIN" "$PDF_TMP" || { rm -f "$PDF_TMP"; fail "RNF-09 PDF" "No se pudo descargar el PDF de la factura"; }
 TEXTO_PDF=$(pdftotext "$PDF_TMP" -)
 rm -f "$PDF_TMP"
 
 # La factura imprime "Total" y el monto en celdas separadas, así que se busca el monto exacto:
-# el total del JSON (2380.00) se convierte a formato colombiano (2.380,00) y debe aparecer en el PDF.
-TOTAL_FIJO=$(LC_ALL=C printf '%.2f' "$TOTAL_JSON")
-ENTERO=$(cut -d. -f1 <<<"$TOTAL_FIJO")
-DECIMALES=$(cut -d. -f2 <<<"$TOTAL_FIJO")
-ESPERADO="$(sed -E ':a;s/([0-9])([0-9]{3})($|\.)/\1.\2\3/;ta' <<<"$ENTERO"),$DECIMALES"
+# el total del JSON (2380.00) se redondea a pesos enteros (2380) y debe aparecer en el PDF.
+TOTAL_ENTERO=$(awk -v n="$TOTAL_JSON" 'BEGIN { printf "%d", n + 0.5 }')
+ESPERADO="$(sed -E ':a;s/([0-9])([0-9]{3})($|\.)/\1.\2\3/;ta' <<<"$TOTAL_ENTERO")"
 TOTAL_PDF_COLOMBIANO=$(grep -oF -- "$ESPERADO" <<<"$TEXTO_PDF" | head -n1 || true)
-TOTAL_PDF_NORMALIZADO=$(sed 's/\.//g; s/,/./' <<<"$TOTAL_PDF_COLOMBIANO")
+TOTAL_PDF_NORMALIZADO=$(sed 's/\.//g' <<<"$TOTAL_PDF_COLOMBIANO")
 
 log "Total JSON: $TOTAL_JSON"
 log "Total PDF (colombiano): $TOTAL_PDF_COLOMBIANO"
 log "Total PDF (normalizado): $TOTAL_PDF_NORMALIZADO"
 
 # Comparar
-if [[ -n "$TOTAL_PDF_COLOMBIANO" && "$TOTAL_FIJO" == "$TOTAL_PDF_NORMALIZADO" ]]; then
+if [[ -n "$TOTAL_PDF_COLOMBIANO" && "$TOTAL_ENTERO" == "$TOTAL_PDF_NORMALIZADO" ]]; then
     ok "RNF-09 total JSON ($TOTAL_JSON) == total PDF ($TOTAL_PDF_COLOMBIANO)"
 else
     fail "RNF-09 consistencia" "Total JSON ($TOTAL_JSON) != total PDF normalizado ($TOTAL_PDF_NORMALIZADO)"

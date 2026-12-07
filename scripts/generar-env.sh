@@ -21,8 +21,12 @@ POSTGRES_DB="ferreteria"
 POSTGRES_USER="ferreteria"
 # AdminBootstrapRunner hardcodes this password (D2); AuthCore ignores the variable for now.
 ADMIN_PASSWORD="admin123"
-# SMTP para verificar el correo del auto-registro (contraseña de aplicación).
-# Sin MAIL_HOST/USERNAME/PASSWORD el registro crea la cuenta pero no puede enviar el enlace.
+# Correo del administrador. Recibe el código para promover a otro usuario a ADMIN.
+# Debe ser un buzón real si quieres probar la promoción con código por correo.
+ADMIN_EMAIL=
+# SMTP para verificar el correo del auto-registro y enviar el código de promoción.
+# Sin MAIL_HOST/USERNAME/PASSWORD el registro crea la cuenta pero no puede enviar el enlace,
+# y la promoción a ADMIN queda bloqueada con un aviso claro.
 MAIL_HOST=
 MAIL_PORT=587
 MAIL_USERNAME=
@@ -42,6 +46,7 @@ POSTGRES_DB=$POSTGRES_DB
 POSTGRES_USER=$POSTGRES_USER
 POSTGRES_PASSWORD=$POSTGRES_PASSWORD
 ADMIN_PASSWORD=$ADMIN_PASSWORD
+ADMIN_EMAIL=$ADMIN_EMAIL
 MAIL_HOST=$MAIL_HOST
 MAIL_PORT=$MAIL_PORT
 MAIL_USERNAME=$MAIL_USERNAME

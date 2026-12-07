@@ -120,11 +120,11 @@ export function Dashboard() {
           </p>
         </div>
         <div className="flex gap-2">
-          <Button asChild variant="outline" size="default" className="min-h-[44px]">
-            <Link to="/vender" className="!text-foreground">Nueva venta</Link>
+          <Button asChild variant="brandOutline" size="default" className="min-h-[44px]">
+            <Link to="/vender">Nueva venta</Link>
           </Button>
-          <Button asChild variant="secondary" size="default" className="min-h-[44px]">
-            <Link to="/productos" className="!text-foreground">Buscar producto</Link>
+          <Button asChild variant="brandSecondary" size="default" className="min-h-[44px]">
+            <Link to="/productos">Buscar producto</Link>
           </Button>
         </div>
       </div>
@@ -140,7 +140,7 @@ export function Dashboard() {
             <dl className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-0 overflow-hidden rounded-lg border border-border bg-card divide-y sm:divide-y-0 sm:divide-x divide-border">
               <div className={cn('p-3 md:p-5 min-w-0', reporte.total === 0 && 'opacity-60')}>
                 <dt className="text-xs text-muted-foreground">Total vendido</dt>
-                <dd className="mt-1.5 text-2xl font-bold tabular-nums text-primary truncate">{formatearPesos(reporte.total)}</dd>
+                <dd className="mt-1.5 text-2xl font-bold tabular-nums text-[var(--hue)] truncate">{formatearPesos(reporte.total)}</dd>
               </div>
               <div className="p-3 md:p-5 min-w-0">
                 <dt className="text-xs text-muted-foreground">Facturas emitidas</dt>
@@ -190,8 +190,8 @@ export function Dashboard() {
                     <AreaChart data={puntos} accessibilityLayer>
                       <defs>
                         <linearGradient id="fillVentas" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="5%" stopColor="var(--foreground)" stopOpacity={0.3} />
-                          <stop offset="95%" stopColor="var(--foreground)" stopOpacity={0.03} />
+                          <stop offset="5%" stopColor="var(--hue)" stopOpacity={0.3} />
+                          <stop offset="95%" stopColor="var(--hue)" stopOpacity={0.03} />
                         </linearGradient>
                       </defs>
                       <XAxis
@@ -229,10 +229,10 @@ export function Dashboard() {
                         name="Total vendido"
                         type="monotone"
                         fill="url(#fillVentas)"
-                        stroke="var(--foreground)"
+                        stroke="var(--hue)"
                         strokeWidth={2}
                         dot={false}
-                        activeDot={{ r: 4 }}
+                        activeDot={{ r: 4, fill: 'var(--hue)', stroke: 'var(--card)', strokeWidth: 2 }}
                         isAnimationActive={false}
                       />
                     </AreaChart>
@@ -270,8 +270,8 @@ export function Dashboard() {
           <div className="flex items-center justify-between">
             <h2 id="titulo-stock" className="text-lg font-semibold">Stock bajo</h2>
             {bajos.length > 0 && (
-              <Button asChild variant="outline" size="default" className="min-h-[44px]">
-                <Link to="/productos" className="!text-foreground">{totalBajos > TAMANO_MUESTRA_STOCK ? `Ver los ${totalBajos}` : 'Ir al catálogo'}</Link>
+              <Button asChild variant="brandOutline" size="default" className="min-h-[44px]">
+                <Link to="/productos">{totalBajos > TAMANO_MUESTRA_STOCK ? `Ver los ${totalBajos}` : 'Ir al catálogo'}</Link>
               </Button>
             )}
           </div>
@@ -301,8 +301,8 @@ export function Dashboard() {
           <section aria-labelledby="titulo-vendidos" className="rounded-lg border border-border bg-card p-3 md:p-5 flex flex-col gap-3">
             <div className="flex items-center justify-between">
               <h2 id="titulo-vendidos" className="text-lg font-semibold">Más vendidos hoy</h2>
-              <Button asChild variant="outline" size="default" className="min-h-[44px]">
-                <Link to="/reporte" className="!text-foreground">Ver reporte</Link>
+              <Button asChild variant="brandOutline" size="default" className="min-h-[44px]">
+                <Link to="/reporte">Ver reporte</Link>
               </Button>
             </div>
             {!hoy && <div className="skeleton h-20 w-full" aria-hidden="true" />}
@@ -321,7 +321,7 @@ export function Dashboard() {
                       <li key={p.codigo} className="grid grid-cols-[1fr_2fr_auto] gap-2 items-center text-sm min-w-0">
                         <span className="truncate font-medium min-w-0">{p.nombre}</span>
                         <div className="h-2 rounded-full bg-muted overflow-hidden min-w-0">
-                          <div className="h-full rounded-full bg-primary transition-[width] duration-300" style={{ width: `${pct}%` }} />
+                          <div className="h-full rounded-full bg-[var(--hue)] transition-[width] duration-300" style={{ width: `${pct}%` }} />
                         </div>
                         <span className="tabular-nums font-semibold shrink-0">{p.cantidad}</span>
                       </li>

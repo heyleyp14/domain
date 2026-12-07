@@ -45,7 +45,7 @@ function BotonAgregar({ producto, enCarrito, onAgregar, registrar }: Omit<FilaPr
     <Button
       ref={(boton) => registrar(producto.codigo, boton)}
       type="button"
-      variant="outline"
+      variant="successOutline"
       className="h-11 px-4 disabled:border-border disabled:bg-muted disabled:text-muted-foreground! disabled:opacity-100"
       disabled={sinStock || lleno}
       aria-label={etiqueta}
@@ -64,14 +64,14 @@ function Cantidad({ producto, enCarrito, onQuitar }: Pick<FilaProps, 'producto' 
       <Button
         type="button"
         size="icon"
-        variant="outline"
+        variant="dangerOutline"
         className="h-9 w-9"
         aria-label={`Quitar uno de ${producto.codigo}`}
         onClick={() => onQuitar(producto.codigo, enCarrito)}
       >
         <Minus className="h-4 w-4" aria-hidden="true" />
       </Button>
-      <span className="min-w-6 text-center tabular-nums">{enCarrito}</span>
+      <span className="min-w-6 text-center font-medium tabular-nums">{enCarrito}</span>
     </span>
   )
 }
@@ -211,7 +211,7 @@ export function PuntoVenta() {
             Busca un producto, añádelo al carrito y confirma la venta allí.
           </p>
         </div>
-        <Button asChild className="h-11 gap-2 self-start bg-foreground text-background hover:bg-foreground/90 sm:self-auto">
+        <Button asChild className="h-11 gap-2 self-start bg-[var(--hue)] text-primary-foreground hover:bg-[var(--hue)]/90 sm:self-auto">
           <Link
             to="/carrito"
             aria-label={
@@ -224,7 +224,7 @@ export function PuntoVenta() {
             <span className="tabular-nums">{formatearPesos(estimado)}</span>
             <span>Carrito</span>
             {unidades > 0 && (
-              <span className="rounded-full bg-background/20 px-2 py-0.5 text-xs font-semibold tabular-nums">
+              <span className="rounded-full bg-white/20 px-2 py-0.5 text-xs font-semibold tabular-nums">
                 {unidades}
               </span>
             )}
@@ -232,7 +232,7 @@ export function PuntoVenta() {
         </Button>
       </header>
 
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-end" role="search">
+      <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 shadow-sm lg:flex-row lg:items-end" role="search">
         <div className="flex-1">
           <label htmlFor="buscar-vender" className="sr-only">
             Buscar por nombre o código
@@ -255,7 +255,7 @@ export function PuntoVenta() {
             </label>
             <select
               id="filtro-categoria"
-              className="h-11 w-full rounded-md border border-border bg-surface px-3 text-sm"
+              className="h-11 w-full cursor-pointer rounded-lg border border-input bg-background px-3 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
               value={categoriaUrl}
               onChange={(evento) => cambiarFiltro('categoria', evento.target.value)}
             >
@@ -273,7 +273,7 @@ export function PuntoVenta() {
             </label>
             <select
               id="filtro-stock"
-              className="h-11 w-full rounded-md border border-border bg-surface px-3 text-sm"
+              className="h-11 w-full cursor-pointer rounded-lg border border-input bg-background px-3 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
               value={stockUrl}
               onChange={(evento) => cambiarFiltro('stock', evento.target.value)}
             >
@@ -289,7 +289,7 @@ export function PuntoVenta() {
             </label>
             <select
               id="filtro-orden"
-              className="h-11 w-full rounded-md border border-border bg-surface px-3 text-sm"
+              className="h-11 w-full cursor-pointer rounded-lg border border-input bg-background px-3 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
               value={ordenUrl}
               onChange={(evento) => cambiarFiltro('orden', evento.target.value)}
             >
@@ -301,7 +301,7 @@ export function PuntoVenta() {
             </select>
           </div>
         </div>
-        <Button type="button" variant="outline" className="h-11" onClick={limpiar} disabled={!hayFiltro}>
+        <Button type="button" variant="brandOutline" className="h-11" onClick={limpiar} disabled={!hayFiltro}>
           Limpiar
         </Button>
       </div>
@@ -337,7 +337,7 @@ export function PuntoVenta() {
               <p className="max-w-md text-sm text-muted-foreground">
                 No hay coincidencias con los filtros actuales. Revisa el código, el nombre o la categoría.
               </p>
-              <Button type="button" variant="outline" className="mt-2 h-11" onClick={limpiar}>
+              <Button type="button" variant="brandOutline" className="mt-2 h-11" onClick={limpiar}>
                 Limpiar búsqueda
               </Button>
             </>
@@ -357,7 +357,7 @@ export function PuntoVenta() {
         <Card className="overflow-hidden shadow-none">
           <div className="overflow-x-auto">
             <table className="w-full text-sm" aria-label="Catálogo de productos">
-              <thead className="border-b border-border text-left text-xs text-muted-foreground">
+              <thead className="bg-muted/50 text-muted-foreground">
                 <tr>
                   <th scope="col" className="px-4 py-3 font-medium">
                     Producto

@@ -1,5 +1,5 @@
-import { useEffect, useState, type ReactNode } from 'react'
-import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
 import { ThemeToggle } from './ThemeToggle'
 import { useSidebarStore } from '../stores/useSidebarStore'
@@ -48,6 +48,9 @@ export function Layout() {
   const { colapsado, abierto, toggleColapsado, setAbierto } = useSidebarStore()
   const unidades = useCarritoStore(s => unidadesDe(s.lineas))
   const [rutaAbierta, setRutaAbierta] = useState(pathname)
+  const sidebarRef = useRef<HTMLElement>(null)
+  const cerrarMenuRef = useRef<HTMLButtonElement>(null)
+  const botonMenuRef = useRef<HTMLButtonElement>(null)
 
   const iniciales = (user?.username ?? 'U').slice(0, 2).toUpperCase()
 
@@ -58,10 +61,45 @@ export function Layout() {
 
   useEffect(() => {
     if (!abierto) return
-    const alTeclear = (e: KeyboardEvent) => e.key === 'Escape' && setAbierto(false)
-    window.addEventListener('keydown', alTeclear)
-    return () => window.removeEventListener('keydown', alTeclear)
-  }, [abierto])
+    const anterior = document.activeElement as HTMLElement | null
+    const overflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    cerrarMenuRef.current?.focus()
+
+    const alTeclear = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setAbierto(false)
+        return
+      }
+      if (e.key !== 'Tab') return
+      const panel = sidebarRef.current
+      if (!panel) return
+      const enfocables = Array.from(panel.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      )).filter(el => el.getAttribute('aria-hidden') !== 'true')
+      if (enfocables.length === 0) {
+        e.preventDefault()
+        panel.focus()
+        return
+      }
+      const primero = enfocables[0]
+      const ultimo = enfocables[enfocables.length - 1]
+      if (e.shiftKey && document.activeElement === primero) {
+        e.preventDefault()
+        ultimo.focus()
+      } else if (!e.shiftKey && document.activeElement === ultimo) {
+        e.preventDefault()
+        primero.focus()
+      }
+    }
+
+    document.addEventListener('keydown', alTeclear)
+    return () => {
+      document.body.style.overflow = overflow
+      document.removeEventListener('keydown', alTeclear)
+      ;(anterior?.isConnected ? anterior : botonMenuRef.current)?.focus()
+    }
+  }, [abierto, setAbierto])
 
   const grupos = GRUPOS.map(g => ({ ...g, destinos: g.destinos.filter(d => !d.soloAdmin || esAdmin) })).filter(g => g.destinos.length)
 
@@ -70,10 +108,10 @@ export function Layout() {
   return (
     <div className={`layout ${colapsado ? 'colapsado' : ''}`}>
       {abierto && <div className="overlay" onClick={() => setAbierto(false)} aria-hidden="true" />}
-      <aside id="navegacion" className={`sidebar ${abierto ? 'abierto' : ''}`}>
+      <aside ref={sidebarRef} id="navegacion" className={`sidebar ${abierto ? 'abierto' : ''}`}>
         {abierto && (
           <div className="sidebar-cerrar-movil">
-            <button type="button" className="boton-cerrar-menu" onClick={() => setAbierto(false)} aria-label="Cerrar menú">
+            <button ref={cerrarMenuRef} type="button" className="boton-cerrar-menu" onClick={() => setAbierto(false)} aria-label="Cerrar menú">
               <IconoCerrar />
               <span>Cerrar</span>
             </button>
@@ -82,7 +120,7 @@ export function Layout() {
         <a href="/" className="marca" onClick={e => e.preventDefault()}>
           {!efectivamenteColapsado && (
             <>
-              <img src="/logo-hammer-wrench-1.jpg" alt="Murano 3D" className="marca-logo" width={32} height={32} />
+              <img src="/logo-murano.png" alt="Murano 3D" className="marca-logo" width={32} height={32} />
               <div className="marca-texto">
                 <strong>Ferretería Ambiente Murano 3D</strong>
                 <span>Punto de venta · Cúcuta 🇨🇴</span>
@@ -112,12 +150,12 @@ export function Layout() {
         <div className="sidebar-pie">
           <ThemeToggle className="toggle-tema toggle-tema-sidebar" conEtiqueta={!efectivamenteColapsado} />
           {!efectivamenteColapsado && (
-            <NavLink to="/perfil" className="usuario usuario-link">
+            <NavLink to="/perfil" className={({ isActive }) => `usuario usuario-link${isActive ? ' active' : ''}`}>
               <div className="avatar-sidebar">
                 {user?.imageUrl ? (
                   <img src={user.imageUrl} alt="Foto de perfil" className="avatar-img" />
                 ) : (
-                  <span className="avatar-iniciales">{iniciales}</span>
+                  <span>{iniciales}</span>
                 )}
               </div>
               <div className="usuario-texto">
@@ -132,12 +170,13 @@ export function Layout() {
         </div>
       </aside>
       <div className="barra-movil">
-        <a href="/" className="marca-movil" onClick={e => e.preventDefault()}>
+        <Link to="/" className="marca-movil" aria-label="Ir al inicio" onClick={() => setAbierto(false)}>
+          <img src="/logo-murano.png" alt="" className="marca-movil-logo" width={28} height={28} aria-hidden="true" />
           <strong>Murano 3D</strong>
-        </a>
+        </Link>
         <div className="barra-movil-acciones">
           <ThemeToggle className="toggle-tema-barra" />
-          <button type="button" className="boton-menu" aria-expanded={abierto} aria-controls="navegacion" aria-label={abierto ? 'Cerrar menú' : 'Abrir menú'} onClick={() => setAbierto(!abierto)}>
+          <button ref={botonMenuRef} type="button" className="boton-menu" aria-expanded={abierto} aria-controls="navegacion" aria-label={abierto ? 'Cerrar menú' : 'Abrir menú'} onClick={() => setAbierto(!abierto)}>
             {abierto ? <IconoCerrar /> : <IconoMenu />}
           </button>
         </div>

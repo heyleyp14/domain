@@ -42,7 +42,7 @@ class GeneradorPdfAdapterTest {
         assertTrue(texto.contains("Tuerca ñandú"), texto);
         assertTrue(texto.contains("Subtotal"), texto);
         assertTrue(texto.contains("Total"), texto);
-        assertTrue(texto.contains("2.380,00"), texto);
+        assertTrue(texto.contains("2.380"), texto);
     }
 
     @Test
@@ -50,7 +50,7 @@ class GeneradorPdfAdapterTest {
         String texto = texto(adapter.factura(factura(1), Datos.NEGOCIO));
 
         assertTrue(texto.contains("TOTAL EN LETRAS"), texto);
-        assertTrue(texto.contains("dos mil trescientos ochenta pesos con 00/100"), texto);
+        assertTrue(texto.contains("dos mil trescientos ochenta pesos"), texto);
     }
 
     @Test
@@ -122,7 +122,7 @@ class GeneradorPdfAdapterTest {
         String texto = texto(adapter.reporteDiario(reporte, Datos.NEGOCIO));
 
         assertTrue(texto.contains("Reporte de ventas"), texto);
-        assertTrue(texto.contains("2.380,00"), texto);
+        assertTrue(texto.contains("2.380"), texto);
         assertTrue(texto.contains("ANULADA"), texto);
     }
 

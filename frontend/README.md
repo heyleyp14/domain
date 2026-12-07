@@ -50,3 +50,17 @@ La interfaz queda disponible en `http://localhost:8080`.
 - `nginx.conf` - Configuración nginx para SPA + proxy API
 - `Dockerfile` - Multi-etapa: build con Node 20 → runtime nginx
 - `vite.config.ts` - Configuración Vite con proxy de desarrollo
+
+## Foto de perfil en el registro
+
+El registro público permite elegir una foto opcional. El navegador la sube directo a Cloudinary con
+un preset *unsigned* y luego envía la URL a AuthCore en `imageUrl`. Define estas variables en el
+entorno del frontend (en Docker se toman de `CLOUDINARY_CLOUD_NAME` y `CLOUDINARY_UPLOAD_PRESET`):
+
+```bash
+VITE_CLOUDINARY_CLOUD_NAME=<cloud_name>
+VITE_CLOUDINARY_UPLOAD_PRESET=<preset_unsigned>
+```
+
+Si faltan, el formulario sigue funcionando: el campo de foto queda disponible pero la subida falla
+con "La subida de imágenes no está configurada".

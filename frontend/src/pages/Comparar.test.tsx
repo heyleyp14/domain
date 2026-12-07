@@ -62,8 +62,8 @@ describe('Comparar precios (T3.7, HU-11, RF-19)', () => {
     const filas = within(region).getAllByRole('row').slice(1)
     expect(filas[0]).toHaveTextContent('Ferremax')
     expect(within(filas[0]).getByText('Mejor precio')).toBeInTheDocument()
-    expect(filas[0]).toHaveTextContent('17.500,00')
-    expect(filas[0]).toHaveTextContent('16.000,00')
+    expect(filas[0]).toHaveTextContent('17.500')
+    expect(filas[0]).toHaveTextContent('16.000')
     expect(filas[0]).toHaveTextContent(/28[/ ](10|oct\.?)[/ ]2026/) // es-CO date; the exact style depends on the ICU data
     expect(within(filas[1]).queryByText('Mejor precio')).not.toBeInTheDocument()
     expect(filas[1]).toHaveTextContent('+2,9%')

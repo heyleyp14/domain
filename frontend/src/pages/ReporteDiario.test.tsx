@@ -53,7 +53,7 @@ describe('Reporte diario (T3.8, HU-12, RF-17)', () => {
     const resumen = Object.fromEntries(
       within(region).getAllByRole('term').map(dt => [dt.textContent, dt.nextElementSibling?.textContent]),
     )
-    expect(resumen['Total vendido']).toMatch(/59\.500,00/)
+    expect(resumen['Total vendido']).toMatch(/59\.500/)
     expect(resumen['Facturas emitidas']).toBe('1')
     expect(resumen['Facturas anuladas']).toBe('1')
     expect(within(region).getByText(/suman/)).toHaveTextContent('no suman en los totales')

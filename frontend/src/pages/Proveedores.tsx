@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { ApiError } from '../api/client'
-import { crearProveedor, editarProveedor, listarProveedores, obtenerProveedor } from '../api/catalogo'
-import type { ProveedorDetalleResponse, ProveedorResponse, ProveedoresResponse } from '../api/domain'
+import { useEffect, useRef, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { listarProveedores, obtenerProveedor } from '../api/catalogo'
+import type { ProveedorDetalleResponse, ProveedoresResponse } from '../api/domain'
 import { useAuth } from '../auth/useAuth'
 import { CampoSelect, CampoTexto } from '../components/Campo'
 import { EtiquetaStock } from '../components/EtiquetaStock'
@@ -15,83 +15,6 @@ import { useEsMovil } from '../hooks/useMediaQuery'
 import { usePaginaUrl } from '../hooks/usePaginaUrl'
 import { formatearPesos } from '../lib/formato'
 import { TAMANO_PAGINA, paginaValida } from '../lib/paginacion'
-import {
-  ETIQUETAS_PROVEEDOR, erroresDesdeServidor, hayErrores, validarProveedor,
-  type CampoProveedor, type ErroresCampo, type FormProveedor,
-} from '../lib/validacion'
-
-const vacio = (texto: string) => (texto.trim() ? texto.trim() : null)
-
-function ProveedorFormulario({ proveedor, onGuardado, onCancelar }: {
-  proveedor?: ProveedorResponse
-  onGuardado: (p: ProveedorResponse) => void
-  onCancelar: () => void
-}) {
-  const editando = proveedor !== undefined
-  const [form, setForm] = useState<FormProveedor>({
-    nombre: proveedor?.nombre ?? '',
-    telefono: proveedor?.telefono ?? '',
-    correo: proveedor?.correo ?? '',
-    direccion: proveedor?.direccion ?? '',
-  })
-  const [errores, setErrores] = useState<ErroresCampo<CampoProveedor>>({})
-  const [errorGeneral, setErrorGeneral] = useState<string | null>(null)
-  const [guardando, setGuardando] = useState(false)
-
-  const cambiar = (campo: CampoProveedor, valor: string) => {
-    setForm(f => ({ ...f, [campo]: valor }))
-    setErrores(e => ({ ...e, [campo]: undefined }))
-  }
-
-  const enviar = async (e: FormEvent) => {
-    e.preventDefault()
-    setErrorGeneral(null)
-    const locales = validarProveedor(form)
-    setErrores(locales)
-    if (hayErrores(locales)) return
-
-    setGuardando(true)
-    try {
-      const datos = { nombre: form.nombre.trim(), telefono: vacio(form.telefono), correo: vacio(form.correo), direccion: vacio(form.direccion) }
-      onGuardado(editando ? await editarProveedor(proveedor.id, datos) : await crearProveedor(datos))
-    } catch (err) {
-      if (err instanceof ApiError && [400, 409].includes(err.status)) {
-        const porCampo = erroresDesdeServidor(err.message, ETIQUETAS_PROVEEDOR)
-        setErrores(porCampo)
-        if (!hayErrores(porCampo)) setErrorGeneral(err.message)
-      } else {
-        setErrorGeneral(err instanceof Error ? err.message : 'No se pudo guardar el proveedor')
-      }
-    } finally {
-      setGuardando(false)
-    }
-  }
-
-  return (
-    <form className="flex flex-col gap-4 rounded-lg border border-border bg-card p-4" onSubmit={enviar} noValidate
-      aria-label={editando ? 'Editar proveedor' : 'Nuevo proveedor'}>
-      <h2 className="text-base font-semibold">{editando ? `Editar ${proveedor.nombre}` : 'Nuevo proveedor'}</h2>
-      <MensajeError mensaje={errorGeneral} />
-
-      <div className="grid gap-4 sm:grid-cols-2">
-        <CampoTexto id="proveedor-nombre" label="Nombre" value={form.nombre}
-          onChange={e => cambiar('nombre', e.target.value)} error={errores.nombre} maxLength={100} autoFocus />
-        <CampoTexto id="proveedor-telefono" label="Teléfono" type="tel" value={form.telefono}
-          onChange={e => cambiar('telefono', e.target.value)} error={errores.telefono}
-          ayuda="Teléfono o correo: al menos uno de los dos" />
-        <CampoTexto id="proveedor-correo" label="Correo" type="email" value={form.correo}
-          onChange={e => cambiar('correo', e.target.value)} error={errores.correo} />
-        <CampoTexto id="proveedor-direccion" label="Dirección" value={form.direccion}
-          onChange={e => cambiar('direccion', e.target.value)} error={errores.direccion} maxLength={150} />
-      </div>
-
-      <div className="flex flex-wrap gap-2">
-        <Button type="submit" disabled={guardando}>{guardando ? 'Guardando...' : 'Guardar'}</Button>
-        <Button type="button" variant="secondary" onClick={onCancelar} disabled={guardando}>Cancelar</Button>
-      </div>
-    </form>
-  )
-}
 
 function DetalleProveedor({ detalle, onCerrar, onCambiarPagina }: {
   detalle: ProveedorDetalleResponse
@@ -156,13 +79,13 @@ function DetalleProveedor({ detalle, onCerrar, onCambiarPagina }: {
   )
 }
 
-type Edicion = { modo: 'nuevo' } | { modo: 'editar'; proveedor: ProveedorResponse } | null
-
 /** Suppliers (HU-8): search and detail for everyone; create and edit for ADMIN. */
 export function Proveedores() {
   const { hasRole } = useAuth()
   const esAdmin = hasRole('ADMIN')
   const esMovil = useEsMovil()
+  const navigate = useNavigate()
+  const location = useLocation()
   const { params, pagina, actualizar, irAPagina } = usePaginaUrl('pagina')
   const qUrl = params.get('q') ?? ''
   const contactoUrl = params.get('contacto') ?? ''
@@ -174,12 +97,12 @@ export function Proveedores() {
   const [version, setVersion] = useState(0)
   const [respuesta, setRespuesta] = useState<{ clave: string; r?: ProveedoresResponse; error?: string } | null>(null)
   const [detalle, setDetalle] = useState<ProveedorDetalleResponse | null>(null)
-  const [edicion, setEdicion] = useState<Edicion>(null)
   const [error, setError] = useState<string | null>(null)
   const [aviso, setAviso] = useState<string | null>(null)
   const detalleRef = useRef<HTMLDivElement>(null)
   const clave = JSON.stringify([q, contactoUrl, ordenUrl, pagina, version])
   const ultimoQ = useRef(qUrl)
+  const volverA = location.pathname + location.search
 
   useEffect(() => {
     setTexto(qUrl)
@@ -259,11 +182,13 @@ export function Proveedores() {
 
   const hayFiltro = Boolean(texto.trim() || qUrl || contactoUrl || ordenUrl)
 
-  const alGuardar = (p: ProveedorResponse) => {
-    setEdicion(null)
-    setAviso(`Proveedor «${p.nombre}» guardado`)
+  useEffect(() => {
+    const avisoVolver = (location.state as { aviso?: string } | null)?.aviso
+    if (!avisoVolver) return
+    setAviso(avisoVolver)
     setVersion(v => v + 1)
-  }
+    navigate(location.pathname + location.search, { replace: true, state: null })
+  }, [location.state, location.pathname, location.search, navigate])
 
   return (
     <section className="flex flex-col gap-4">
@@ -272,8 +197,8 @@ export function Proveedores() {
           <h1 className="text-2xl font-bold tracking-tight">Proveedores</h1>
           <p className="text-sm text-muted-foreground">Directorio de proveedores y los productos que suministran.</p>
         </div>
-        {esAdmin && !edicion && (
-          <Button type="button" onClick={() => { setAviso(null); setEdicion({ modo: 'nuevo' }) }}>
+        {esAdmin && (
+          <Button type="button" variant="brand" onClick={() => { setAviso(null); navigate('/proveedores/nuevo', { state: { volverA } }) }}>
             <Plus aria-hidden="true" />
             Nuevo proveedor
           </Button>
@@ -284,15 +209,6 @@ export function Proveedores() {
         <p role="status" className="rounded-md border border-border bg-[var(--pill-positive-bg)] px-3 py-2 text-sm text-[var(--pill-positive-ink)]">
           {aviso}
         </p>
-      )}
-
-      {edicion && (
-        <ProveedorFormulario
-          key={edicion.modo === 'editar' ? edicion.proveedor.id : 'nuevo'}
-          proveedor={edicion.modo === 'editar' ? edicion.proveedor : undefined}
-          onGuardado={alGuardar}
-          onCancelar={() => setEdicion(null)}
-        />
       )}
 
       <Card className="p-4">
@@ -313,7 +229,7 @@ export function Proveedores() {
             <option value="">Nombre (A-Z)</option>
             <option value="NOMBRE_DESC">Nombre (Z-A)</option>
           </CampoSelect>
-          <Button type="button" variant="outline" className="h-11 w-full sm:w-auto" onClick={limpiar} disabled={!hayFiltro}>
+          <Button type="button" variant="brandOutline" className="h-11 w-full sm:w-auto" onClick={limpiar} disabled={!hayFiltro}>
             Limpiar
           </Button>
         </div>
@@ -343,20 +259,20 @@ export function Proveedores() {
           {esMovil ? (
             <ul aria-label="Proveedores" className="divide-y divide-border">
               {lista.map(p => (
-                <li key={p.id} className="flex flex-col gap-2 p-4">
+                <li key={p.id} className={`flex flex-col gap-2 p-4 ${detalle?.proveedor.id === p.id ? 'border-l-2 border-[var(--hue)] bg-[var(--pill-info-bg)]' : ''}`}>
                   <div>
                     <p className="font-medium">{p.nombre}</p>
                     <p className="text-xs text-muted-foreground tabular-nums">ID {p.id} · {p.telefono ?? 'Sin teléfono'} · {p.correo ?? 'Sin correo'}</p>
                     <p className="text-xs text-muted-foreground">{p.direccion ?? 'Sin dirección'}</p>
                   </div>
                   <div className="flex flex-wrap gap-1.5">
-                    <Button type="button" variant="secondary" size="sm" onClick={() => void verDetalle(p.id)}>
+                    <Button type="button" variant="brandSecondary" size="sm" onClick={() => void verDetalle(p.id)}>
                       <Eye aria-hidden="true" />
                       Ver productos
                     </Button>
                     {esAdmin && (
-                      <Button type="button" variant="secondary" size="sm"
-                        onClick={() => { setAviso(null); setEdicion({ modo: 'editar', proveedor: p }) }}>
+                      <Button type="button" variant="warningSecondary" size="sm"
+                        onClick={() => { setAviso(null); navigate(`/proveedores/${p.id}/editar`, { state: { volverA } }) }}>
                         <Pencil aria-hidden="true" />
                         Editar
                       </Button>
@@ -369,7 +285,7 @@ export function Proveedores() {
           <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <caption className="sr-only">Proveedores</caption>
-            <thead className="border-b border-border bg-muted/40 text-left text-xs uppercase tracking-wide text-muted-foreground">
+            <thead className="bg-muted/50 text-muted-foreground">
               <tr>
                 <th className="px-3 py-3 text-left font-medium">ID</th>
                 <th className="px-3 py-3 text-left font-medium">Nombre</th>
@@ -381,7 +297,7 @@ export function Proveedores() {
             </thead>
             <tbody className="divide-y divide-border">
               {lista.map(p => (
-                <tr key={p.id}>
+                <tr key={p.id} className={detalle?.proveedor.id === p.id ? 'border-l-2 border-[var(--hue)] bg-[var(--pill-info-bg)]' : undefined}>
                   <td className="px-3 py-3 tabular-nums text-muted-foreground">{p.id}</td>
                   <td className="px-3 py-3 font-medium">{p.nombre}</td>
                   <td className="px-3 py-3">{p.telefono ?? 'Sin dato'}</td>
@@ -389,13 +305,13 @@ export function Proveedores() {
                   <td className="px-3 py-3">{p.direccion ?? 'Sin dato'}</td>
                   <td className="px-3 py-3">
                     <div className="flex flex-wrap gap-1.5">
-                      <Button type="button" variant="secondary" size="sm" onClick={() => void verDetalle(p.id)}>
+                      <Button type="button" variant="brandSecondary" size="sm" onClick={() => void verDetalle(p.id)}>
                         <Eye aria-hidden="true" />
                         Ver productos
                       </Button>
                       {esAdmin && (
-                        <Button type="button" variant="secondary" size="sm"
-                          onClick={() => { setAviso(null); setEdicion({ modo: 'editar', proveedor: p }) }}>
+                        <Button type="button" variant="warningSecondary" size="sm"
+                          onClick={() => { setAviso(null); navigate(`/proveedores/${p.id}/editar`, { state: { volverA } }) }}>
                           <Pencil aria-hidden="true" />
                           Editar
                         </Button>

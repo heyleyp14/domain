@@ -2,7 +2,7 @@
 // Basados en domain/src/main/java/co/edu/unipamplona/ferreteria/infrastructure/adapters/in/rest/dto/*
 
 // Tipos compartidos
-/** Money as sent by the server: a JSON number with 2 decimals (Colombian pesos). Display only, never recalculate. */
+/** Money as sent by the server: a JSON number with 2 decimals (Colombian pesos). Display only, never recalculate; the UI shows whole pesos. */
 export type Dinero = number
 
 /** Categorías del catálogo; deben coincidir con CategoriaProducto del dominio. */

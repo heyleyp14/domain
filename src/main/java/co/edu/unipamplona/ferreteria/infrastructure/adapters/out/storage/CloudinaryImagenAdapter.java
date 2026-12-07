@@ -55,8 +55,8 @@ public class CloudinaryImagenAdapter implements AlmacenImagenPort {
         if (codigo == null || codigo.isBlank()) throw new AlmacenamientoNoDisponibleException("El producto no tiene código");
         try {
             Map<?, ?> resultado = presetSinFirma == null
-                    ? cloudinary.uploader().upload(contenido, opciones(codigo))
-                    : cloudinary.uploader().unsignedUpload(contenido, presetSinFirma, opciones(codigo));
+                    ? cloudinary.uploader().upload(contenido, opcionesFirmadas(codigo))
+                    : cloudinary.uploader().unsignedUpload(contenido, presetSinFirma, opcionesSinFirma(codigo));
             Object url = resultado.get("secure_url");
             if (url == null) throw new AlmacenamientoNoDisponibleException("Cloudinary no devolvió la URL de la imagen");
             return url.toString();
@@ -76,11 +76,22 @@ public class CloudinaryImagenAdapter implements AlmacenImagenPort {
         }
     }
 
-    private Map<String, Object> opciones(String codigo) {
+    private Map<String, Object> opcionesFirmadas(String codigo) {
         Map<String, Object> opciones = new HashMap<>();
         opciones.put("public_id", identificador(codigo));
         opciones.put("overwrite", true);
         opciones.put("invalidate", true);
+        opciones.put("resource_type", "image");
+        return opciones;
+    }
+
+    /**
+     * La subida sin firma (upload preset) rechaza {@code overwrite} e {@code invalidate}; solo admite
+     * un conjunto reducido de parámetros.
+     */
+    private Map<String, Object> opcionesSinFirma(String codigo) {
+        Map<String, Object> opciones = new HashMap<>();
+        opciones.put("public_id", identificador(codigo));
         opciones.put("resource_type", "image");
         return opciones;
     }

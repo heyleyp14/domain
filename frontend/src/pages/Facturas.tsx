@@ -106,7 +106,7 @@ export function Facturas() {
           </p>
         </div>
         {esAdmin && (
-          <Button asChild variant="outline" className="min-h-[44px]">
+          <Button asChild variant="brandOutline" className="min-h-[44px]">
             <Link to="/reporte">Ver reporte diario</Link>
           </Button>
         )}
@@ -144,7 +144,7 @@ export function Facturas() {
             <option value="">Más recientes</option>
             <option value="ANTIGUAS">Más antiguas</option>
           </CampoSelect>
-          <Button type="button" variant="outline" className="h-11 w-full sm:w-auto" onClick={limpiar} disabled={!puedeLimpiar}>
+          <Button type="button" variant="brandOutline" className="h-11 w-full sm:w-auto" onClick={limpiar} disabled={!puedeLimpiar}>
             Limpiar
           </Button>
         </form>
@@ -201,7 +201,7 @@ export function Facturas() {
                       </div>
                       <div className="flex items-center justify-between gap-3">
                         <p className="font-medium tabular-nums">{formatearPesos(f.total)}</p>
-                        <Button asChild variant="ghost" size="sm">
+                            <Button asChild variant="brandGhost" size="sm">
                           <Link to={`/facturas/${encodeURIComponent(f.numero)}`} aria-label={`Ver ${f.numero}`}>
                             <Eye aria-hidden="true" />
                             Ver
@@ -214,7 +214,7 @@ export function Facturas() {
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm" aria-label="Listado de facturas">
-                    <thead className="border-b border-border bg-muted/40 text-left text-xs uppercase tracking-wide text-muted-foreground">
+                    <thead className="bg-muted/50 text-muted-foreground">
                       <tr>
                         <th scope="col" className="px-4 py-3 font-medium">Número</th>
                         <th scope="col" className="px-4 py-3 font-medium">Fecha y hora</th>
@@ -228,7 +228,7 @@ export function Facturas() {
                     <tbody>
                       {actualLista.r.facturas.map(f => (
                         <tr key={f.numero} className="border-b border-border last:border-0">
-                          <td className="whitespace-nowrap px-4 py-3 font-mono text-xs">{f.numero}</td>
+                          <td className="whitespace-nowrap px-4 py-3">{f.numero}</td>
                           <td className="whitespace-nowrap px-4 py-3 text-muted-foreground tabular-nums">
                             {FECHA_HORA.format(new Date(f.fecha))}
                           </td>
@@ -246,7 +246,7 @@ export function Facturas() {
                             </span>
                           </td>
                           <td className="px-4 py-3 text-right">
-                            <Button asChild variant="ghost" size="sm">
+                        <Button asChild variant="brandGhost" size="sm">
                               <Link to={`/facturas/${encodeURIComponent(f.numero)}`} aria-label={`Ver ${f.numero}`}>
                                 <Eye aria-hidden="true" />
                                 Ver

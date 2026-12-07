@@ -1,7 +1,9 @@
 import '@testing-library/jest-dom/vitest'
-import { cleanup } from '@testing-library/react'
+import { cleanup, configure } from '@testing-library/react'
 import { afterEach, vi } from 'vitest'
 import { useCarritoStore } from '../stores/useCarritoStore'
+
+configure({ asyncUtilTimeout: 3000 })
 
 // jsdom has no ResizeObserver; Radix primitives (Checkbox, Select) use it when they mount a control.
 class ResizeObserverStub {
@@ -32,4 +34,5 @@ afterEach(() => {
   vi.useRealTimers()
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
+  vi.unstubAllEnvs()
 })

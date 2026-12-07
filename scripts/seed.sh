@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# Seed de demostración: reinicia la base y crea 20 proveedores, 20 productos, 20 compras y 20 facturas
-# con las fechas del día en que se ejecuta (hora de Bogotá). Así el inicio, el reporte diario y la
-# tendencia siempre tienen datos, sin tareas automáticas ni borrados programados.
+# Seed de demostración: reinicia la base y crea 100 proveedores, 100 productos (con imágenes reales en
+# Cloudinary), 100 compras y 100 facturas con las fechas del día en que se ejecuta (hora de Bogotá).
+# Así el inicio, el reporte diario y la tendencia siempre tienen datos, sin tareas automáticas ni
+# borrados programados.
 #
 # Uso: ./scripts/seed.sh
 # Requiere: curl, jq y el sistema arriba (docker compose up). Lee ADMIN_PASSWORD de .env.
-# El seed tarda ~20-25 s si Cloudinary está configurado: publica un PDF por factura.
+# El seed tarda más de un minuto si Cloudinary está configurado: publica un PDF por factura.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
