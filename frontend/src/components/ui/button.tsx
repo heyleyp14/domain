@@ -9,7 +9,7 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground! hover:bg-primary/90",
+        default: "bg-[var(--hue)] text-primary-foreground! hover:bg-[var(--hue)]/90",
         destructive:
           "bg-destructive text-destructive-foreground! hover:bg-destructive/90",
         outline:
@@ -17,7 +17,24 @@ const buttonVariants = cva(
         secondary:
           "bg-secondary text-secondary-foreground! hover:bg-secondary/80",
         ghost: "text-foreground! hover:bg-accent hover:text-accent-foreground!",
-        link: "text-primary! underline-offset-4 hover:underline",
+        link: "text-[var(--hue)]! underline-offset-4 hover:underline",
+        brand: "bg-[var(--hue)] text-primary-foreground! hover:bg-[var(--hue)]/90",
+        brandOutline:
+          "border border-input bg-background text-foreground! hover:border-[var(--hue)]/40 hover:bg-[var(--hue)]/10 hover:text-[var(--hue)]!",
+        brandSecondary:
+          "bg-secondary text-secondary-foreground! hover:bg-[var(--hue)]/10 hover:text-[var(--hue)]!",
+        dangerSoft:
+          "border border-destructive/35 bg-destructive/10 text-destructive! hover:border-destructive/50 hover:bg-destructive/15",
+        dangerGhost:
+          "text-muted-foreground! hover:bg-destructive/10 hover:text-destructive!",
+        dangerOutline:
+          "border border-input bg-background text-foreground! hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive!",
+        successOutline:
+          "border border-input bg-background text-foreground! hover:border-[var(--positive)]/40 hover:bg-[var(--positive)]/10 hover:text-[var(--positive)]!",
+        successGhost: "text-foreground! hover:bg-[var(--positive)]/10 hover:text-[var(--positive)]!",
+        warningSecondary:
+          "bg-secondary text-secondary-foreground! hover:bg-[var(--pill-warning-bg)] hover:text-[var(--pill-warning-ink)]!",
+        brandGhost: "text-foreground! hover:bg-[var(--hue)]/10 hover:text-[var(--hue)]!",
       },
       size: {
         default: "h-10 px-4 py-2",

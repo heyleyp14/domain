@@ -96,11 +96,11 @@ export function ReporteDiario() {
         </div>
         {reporte && (
           <div className="flex flex-wrap gap-2">
-            <Button type="button" variant="secondary" className="min-h-[44px]" onClick={() => void descargar()} disabled={descargando}>
+            <Button type="button" variant="brandSecondary" className="min-h-[44px]" onClick={() => void descargar()} disabled={descargando}>
               <Download className="h-4 w-4" aria-hidden="true" />
               {descargando ? 'Descargando...' : 'Descargar PDF'}
             </Button>
-            <Button type="button" variant="outline" className="min-h-[44px]" onClick={() => void descargarXml()} disabled={descargandoXml}>
+            <Button type="button" variant="brandOutline" className="min-h-[44px]" onClick={() => void descargarXml()} disabled={descargandoXml}>
               <FileCode2 className="h-4 w-4" aria-hidden="true" />
               {descargandoXml ? 'Descargando...' : 'Descargar XML'}
             </Button>

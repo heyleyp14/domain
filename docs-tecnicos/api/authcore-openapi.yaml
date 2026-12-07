@@ -39,9 +39,10 @@ paths:
       tags: [Autenticación]
       summary: Registrar un usuario (HU-1)
       description: >
-        Público. El usuario nuevo queda con el rol `USER`. La contraseña nunca se devuelve. Si se
-        envía `email`, la cuenta queda sin verificar y se manda un enlace por SMTP; el frontend de
-        auto-registro lo exige, mientras que el alta desde ADMIN no lo envía.
+        Público. El usuario nuevo queda con el rol `USER`. La contraseña nunca se devuelve. `email`
+        es obligatorio: sin un correo válido responde `400` y no crea la cuenta. Al registrarse, la
+        cuenta queda sin verificar y se manda un enlace por SMTP. El alta desde ADMIN no usa este
+        endpoint y puede crear cuentas sin correo.
       operationId: registrar
       security: []
       requestBody:
@@ -49,7 +50,7 @@ paths:
         content:
           application/json:
             schema: { $ref: '#/components/schemas/RegisterRequest' }
-            example: { username: vendedor1, password: '<clave>', imageUrl: 'https://res.cloudinary.com/ferreteria-murano3d/image/upload/v1/users/vendedor1.png' }
+            example: { username: vendedor1, password: '<clave>', email: vendedor1@example.com, imageUrl: 'https://res.cloudinary.com/rln6jzqz/image/upload/v1/ferreteria/usuarios/vendedor1.jpg' }
       responses:
         '201':
           description: Usuario creado
@@ -171,12 +172,99 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/UsuariosPagina' }
         '403': { $ref: '#/components/responses/Prohibido' }
+    post:
+      tags: [Usuarios]
+      summary: Crear un usuario desde el panel de administración
+      description: >
+        Rol: ADMIN. El correo es opcional: sin correo la cuenta queda verificada y puede iniciar
+        sesión de inmediato; con correo queda pendiente de verificación y se envía el enlace por
+        SMTP. El rol asignado siempre es USER.
+      operationId: crearUsuarioComoAdmin
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminCreateUserRequest' }
+      responses:
+        '201':
+          description: Usuario creado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RegisterResponse' }
+        '400': { $ref: '#/components/responses/Validacion' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+        '409':
+          description: Usuario o correo ya registrado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /api/auth/users/{id}/role-challenge:
+    post:
+      tags: [Usuarios]
+      summary: Solicitar código para promover a un usuario
+      description: >
+        Rol: ADMIN. Verifica la contraseña del administrador autenticado y envía un código de 6
+        dígitos a su correo verificado. El código vive 10 minutos, se invalida al pedir otro y
+        admite un máximo de 5 intentos. Sin `ADMIN_EMAIL` o SMTP configurado responde 409 o 503.
+      operationId: solicitarCodigoRol
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer, format: int64 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RoleChallengeRequest' }
+            example: { password: '<clave-del-admin>' }
+      responses:
+        '202':
+          description: Código enviado al correo del administrador.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RoleChallengeResponse' }
+        '400': { $ref: '#/components/responses/Validacion' }
+        '401':
+          description: La contraseña del administrador es incorrecta.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+        '404':
+          description: El usuario destino no existe.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '409':
+          description: El administrador no tiene correo configurado o verificado.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429':
+          description: Debes esperar antes de pedir otro código.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '503':
+          description: No se pudo enviar el correo.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
 
   /api/auth/users/{id}/roles:
     post:
       tags: [Usuarios]
       summary: Agregar un rol a un usuario (HU-3)
-      description: "Rol: ADMIN. Solo agrega el rol: no existe una operación para quitarlo. El cambio aplica a los tokens que se emitan desde ese momento."
+      description: >
+        Rol: ADMIN. Exige el código de 6 dígitos emitido por `role-challenge` para el mismo
+        administrador y usuario destino. Solo agrega el rol: no existe una operación para quitarlo.
+        El cambio aplica a los tokens que se emitan desde ese momento.
       operationId: asignarRol
       security:
         - bearerAuth: []
@@ -190,14 +278,19 @@ paths:
         content:
           application/json:
             schema: { $ref: '#/components/schemas/AssignRoleRequest' }
-            example: { role: ADMIN }
+            example: { role: ADMIN, code: '123456' }
       responses:
         '204':
           description: Rol agregado
         '400': { $ref: '#/components/responses/Validacion' }
         '403': { $ref: '#/components/responses/Prohibido' }
         '404':
-          description: El usuario no existe.
+          description: El actor o el usuario destino no existen.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429':
+          description: Código con demasiados intentos fallidos o solicitud en enfriamiento.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
@@ -206,7 +299,7 @@ paths:
     get:
       tags: [Perfil]
       summary: Perfil del usuario autenticado
-      description: Devuelve id, username, roles e imageUrl (Cloudinary). Cualquier usuario autenticado.
+      description: Devuelve id, username, roles, imageUrl, email y emailVerified. Cualquier usuario autenticado.
       operationId: miPerfil
       security:
         - bearerAuth: []
@@ -215,7 +308,7 @@ paths:
           description: Perfil del usuario del token
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/UserResponse' }
+              schema: { $ref: '#/components/schemas/ProfileResponse' }
         '403': { $ref: '#/components/responses/Prohibido' }
 
   /api/auth/me/image:
@@ -295,6 +388,34 @@ components:
         error: { type: string }
     RegisterRequest:
       type: object
+      required: [username, password, email]
+      properties:
+        username:
+          type: string
+          minLength: 3
+          maxLength: 50
+          pattern: '^\S+$'
+          description: Sin espacios.
+        password:
+          type: string
+          format: password
+          minLength: 8
+          pattern: '^(?=.*[A-Za-z])(?=.*\d).{8,}$'
+          description: Mínimo 8 caracteres, con al menos una letra y un número.
+        email:
+          type: string
+          format: email
+          maxLength: 254
+          description: >-
+            Obligatorio. Si falta o no es un correo válido, responde `400`. La cuenta queda sin
+            verificar y se manda un enlace por SMTP.
+        imageUrl:
+          type: string
+          format: uri
+          maxLength: 512
+          description: Opcional. URL http(s) de la imagen, normalmente de Cloudinary. Si falta, el cliente muestra la inicial del usuario.
+    AdminCreateUserRequest:
+      type: object
       required: [username, password]
       properties:
         username:
@@ -314,13 +435,13 @@ components:
           format: email
           maxLength: 254
           description: >-
-            Opcional en la API; obligatorio en el auto-registro del frontend. Si se envía, la cuenta
-            queda sin verificar y se manda un enlace por SMTP.
+            Opcional. Si se envía, la cuenta queda sin verificar y recibe el enlace por SMTP; si se
+            omite, la cuenta queda verificada y puede iniciar sesión de inmediato.
         imageUrl:
           type: string
           format: uri
           maxLength: 512
-          description: Opcional. URL http(s) de la imagen, normalmente de Cloudinary. Si falta, el cliente muestra la inicial del usuario.
+          description: Opcional. URL http(s) de la imagen, normalmente de Cloudinary.
     RegisterResponse:
       type: object
       properties:
@@ -355,9 +476,47 @@ components:
         token: { type: string, description: JWT para el encabezado `Authorization` del domain service. }
     AssignRoleRequest:
       type: object
-      required: [role]
+      required: [role, code]
       properties:
         role: { $ref: '#/components/schemas/Role' }
+        code:
+          type: string
+          pattern: '^\d{6}$'
+          description: Código de 6 dígitos emitido por `role-challenge`.
+    RoleChallengeRequest:
+      type: object
+      required: [password]
+      properties:
+        password:
+          type: string
+          format: password
+          description: Contraseña del administrador autenticado.
+    RoleChallengeResponse:
+      type: object
+      properties:
+        emailEnmascarado:
+          type: string
+          description: Correo del administrador con partes ocultas.
+        expiresInMinutes:
+          type: integer
+          description: Minutos de vigencia del código.
+    ProfileResponse:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        username: { type: string }
+        roles:
+          type: array
+          items: { $ref: '#/components/schemas/Role' }
+        imageUrl:
+          type: string
+          nullable: true
+        email:
+          type: string
+          format: email
+          nullable: true
+        emailVerified:
+          type: boolean
     ImageResponse:
       type: object
       properties:

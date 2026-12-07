@@ -84,7 +84,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .then(perfil => {
         if (!vigente) return
         setSesion(actual => actual && actual.token === tokenActual
-          ? { ...actual, user: { ...actual.user, imageUrl: perfil.imageUrl ?? null } }
+          ? {
+              ...actual,
+              user: {
+                ...actual.user,
+                imageUrl: perfil.imageUrl ?? null,
+                email: perfil.email ?? null,
+                emailVerified: perfil.emailVerified ?? false,
+              },
+            }
           : actual)
       })
       .catch(() => {

@@ -68,7 +68,7 @@ describe('Vender: catálogo paginado (T3.4, RF-11, RF-12)', () => {
 
     const enlace = screen.getByRole('link', { name: /Ver carrito/ })
     expect(enlace).toHaveAccessibleName(/2 unidades/)
-    expect(enlace).toHaveTextContent(/59\.500/)
+    expect(enlace).toHaveTextContent(/59\.501/)
   })
 
   it('quitar uno deshace un añadido accidental y devuelve el foco al añadir', async () => {

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { Pencil, Plus, RotateCcw, SearchX, Trash2 } from 'lucide-react'
 import { activarProducto, buscarProductos, desactivarProducto } from '../api/catalogo'
 import type { BusquedaProductosResponse, CategoriaProducto, EstadoStock, OrdenProductos, ProductoResponse } from '../api/domain'
@@ -14,19 +15,18 @@ import { usePaginaUrl } from '../hooks/usePaginaUrl'
 import { CATEGORIAS, categoriaDe } from '../lib/categorias'
 import { formatearPesos } from '../lib/formato'
 import { TAMANO_PAGINA, paginaValida } from '../lib/paginacion'
-import { ProductoFormulario } from './ProductoFormulario'
 import { Button } from '../components/ui/button'
 import { Input } from '../components/ui/input'
 import { CampoSelect } from '../components/Campo'
 import { Card } from '../components/ui/card'
 import { cn } from '@/lib/utils'
 
-type Edicion = { modo: 'nuevo' } | { modo: 'editar'; producto: ProductoResponse } | null
-
 export function Productos() {
   const { hasRole } = useAuth()
   const esAdmin = hasRole('ADMIN')
   const esMovil = useEsMovil()
+  const navigate = useNavigate()
+  const location = useLocation()
 
   const { params, pagina, actualizar, irAPagina } = usePaginaUrl('pagina')
   const qUrl = params.get('q') ?? ''
@@ -41,15 +41,14 @@ export function Productos() {
   const [respuesta, setRespuesta] = useState<{ clave: string; r?: BusquedaProductosResponse; error?: string } | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [aviso, setAviso] = useState<string | null>(null)
-  const [edicion, setEdicion] = useState<Edicion>(null)
   const [porDesactivar, setPorDesactivar] = useState<ProductoResponse | null>(null)
   const [ocupado, setOcupado] = useState(false)
 
   const clave = JSON.stringify([q, categoriaUrl, stockUrl, estadoUrl, ordenUrl, pagina, version])
   const ultimoQ = useRef(qUrl)
-  const panelFormulario = useRef<HTMLDivElement>(null)
   const panelConfirmacion = useRef<HTMLDivElement>(null)
   const disparador = useRef<HTMLElement | null>(null)
+  const volverA = location.pathname + location.search
 
   useEffect(() => {
     setTexto(qUrl)
@@ -90,21 +89,26 @@ export function Productos() {
   }, [resultado, pagina, irAPagina])
 
   useEffect(() => {
-    const panel = edicion ? panelFormulario.current : porDesactivar ? panelConfirmacion.current : null
+    const panel = porDesactivar ? panelConfirmacion.current : null
     if (!panel) return
     panel.scrollIntoView({ block: 'nearest' })
-    const objetivo = edicion
-      ? panel.querySelector<HTMLElement>('input, select, textarea')
-      : panel.querySelectorAll<HTMLButtonElement>('button')[1]
-    objetivo?.focus()
-  }, [edicion, porDesactivar])
+    panel.querySelectorAll<HTMLButtonElement>('button')[1]?.focus()
+  }, [porDesactivar])
 
   useEffect(() => {
-    if (edicion || porDesactivar) return
+    if (porDesactivar) return
     const elemento = disparador.current
     disparador.current = null
     if (elemento?.isConnected) elemento.focus()
-  }, [edicion, porDesactivar])
+  }, [porDesactivar])
+
+  useEffect(() => {
+    const avisoVolver = (location.state as { aviso?: string } | null)?.aviso
+    if (!avisoVolver) return
+    setAviso(avisoVolver)
+    setVersion(v => v + 1)
+    navigate(location.pathname + location.search, { replace: true, state: null })
+  }, [location.state, location.pathname, location.search, navigate])
 
   const limpiar = () => {
     setTexto('')
@@ -112,12 +116,6 @@ export function Productos() {
   }
 
   const hayFiltro = Boolean(texto.trim() || categoriaUrl || stockUrl || estadoUrl || ordenUrl)
-
-  const alGuardar = (p: ProductoResponse) => {
-    setEdicion(null)
-    setAviso(`Producto ${p.codigo} guardado`)
-    setVersion(v => v + 1)
-  }
 
   const cambiarEstado = async (p: ProductoResponse) => {
     setOcupado(true)
@@ -134,18 +132,6 @@ export function Productos() {
     }
   }
 
-  const abrirNuevo = (evento: React.MouseEvent<HTMLButtonElement>) => {
-    disparador.current = evento.currentTarget
-    setAviso(null)
-    setEdicion({ modo: 'nuevo' })
-  }
-
-  const abrirEdicion = (evento: React.MouseEvent<HTMLButtonElement>, p: ProductoResponse) => {
-    disparador.current = evento.currentTarget
-    setAviso(null)
-    setEdicion({ modo: 'editar', producto: p })
-  }
-
   const abrirDesactivar = (evento: React.MouseEvent<HTMLButtonElement>, p: ProductoResponse) => {
     disparador.current = evento.currentTarget
     setPorDesactivar(p)
@@ -153,7 +139,8 @@ export function Productos() {
 
   const accionesFila = (p: ProductoResponse) => (
     <div className="flex flex-wrap gap-1.5">
-      <Button type="button" variant="secondary" className="h-11 px-3" onClick={e => abrirEdicion(e, p)}>
+      <Button type="button" variant="warningSecondary" className="h-11 px-3"
+        onClick={() => { setAviso(null); navigate(`/productos/${encodeURIComponent(p.codigo)}/editar`, { state: { volverA } }) }}>
         <Pencil aria-hidden="true" />
         Editar
       </Button>
@@ -191,8 +178,9 @@ export function Productos() {
           <h1 className="text-2xl font-bold tracking-tight">Productos</h1>
           <p className="text-sm text-muted-foreground">Catálogo, precios y stock.</p>
         </div>
-        {esAdmin && !edicion && (
-          <Button type="button" size="sm" className="h-11 px-3" onClick={abrirNuevo}>
+        {esAdmin && (
+          <Button type="button" variant="brand" size="sm" className="h-11 px-3"
+            onClick={() => { setAviso(null); navigate('/productos/nuevo', { state: { volverA } }) }}>
             <Plus aria-hidden="true" />
             Nuevo producto
           </Button>
@@ -200,17 +188,6 @@ export function Productos() {
       </div>
 
       {aviso && <p role="status" className="rounded-md border border-border bg-[var(--pill-positive-bg)] px-3 py-2 text-sm text-[var(--pill-positive-ink)]">{aviso}</p>}
-
-      {edicion && (
-        <div ref={panelFormulario}>
-          <ProductoFormulario
-            key={edicion.modo === 'editar' ? edicion.producto.codigo : 'nuevo'}
-            producto={edicion.modo === 'editar' ? edicion.producto : undefined}
-            onGuardado={alGuardar}
-            onCancelar={() => setEdicion(null)}
-          />
-        </div>
-      )}
 
       {porDesactivar && (
         <div ref={panelConfirmacion}>
@@ -267,7 +244,7 @@ export function Productos() {
             <option value="STOCK_ASC">Stock (menor a mayor)</option>
             <option value="STOCK_DESC">Stock (mayor a menor)</option>
           </CampoSelect>
-          <Button type="button" variant="outline" className="h-11 w-full sm:w-auto" onClick={limpiar} disabled={!hayFiltro}>
+          <Button type="button" variant="brandOutline" className="h-11 w-full sm:w-auto" onClick={limpiar} disabled={!hayFiltro}>
             Limpiar
           </Button>
         </div>
@@ -286,7 +263,7 @@ export function Productos() {
               : 'Todavía no hay productos en el catálogo.'
           }
           acciones={
-            <Button type="button" variant="secondary" size="sm" className="h-11 px-3" onClick={limpiar}>
+            <Button type="button" variant="brandSecondary" size="sm" className="h-11 px-3" onClick={limpiar}>
               Limpiar búsqueda y filtros
             </Button>
           }
@@ -329,7 +306,7 @@ export function Productos() {
               <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <caption className="sr-only">Catálogo de productos</caption>
-                <thead className="border-b border-border bg-muted/40 text-left text-xs uppercase tracking-wide text-muted-foreground">
+                <thead className="bg-muted/50 text-muted-foreground">
                   <tr>
                     <th className="px-3 py-2 text-left font-medium">Código</th>
                     <th className="px-3 py-2 text-left font-medium">Nombre</th>

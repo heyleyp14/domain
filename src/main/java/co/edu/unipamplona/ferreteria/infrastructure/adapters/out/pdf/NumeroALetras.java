@@ -5,7 +5,8 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 
 /**
- * Escribe un valor monetario en letras para la factura: "veintitrés mil ochocientos pesos con 00/100".
+ * Escribe un valor monetario en letras para la factura, en pesos enteros:
+ * "veintitrés mil ochocientos pesos".
  * Cubre hasta 999.999.999.999 pesos, mas que suficiente para una ferreteria.
  */
 final class NumeroALetras {
@@ -30,8 +31,7 @@ final class NumeroALetras {
 
     static String pesos(Dinero dinero) {
         BigDecimal valor = dinero.valor();
-        long enteros = valor.setScale(0, RoundingMode.DOWN).longValueExact();
-        int centavos = valor.remainder(BigDecimal.ONE).movePointRight(2).setScale(0, RoundingMode.HALF_UP).intValue();
+        long enteros = valor.setScale(0, RoundingMode.HALF_UP).longValueExact();
         if (enteros > 999_999_999_999L) {
             throw new IllegalArgumentException("El valor es demasiado grande para escribirlo en letras");
         }
@@ -39,7 +39,7 @@ final class NumeroALetras {
         String sufijo = enteros >= 1_000_000 && enteros % 1_000_000 == 0
                 ? " de pesos"
                 : (enteros == 1 ? " peso" : " pesos");
-        return letras + sufijo + " con " + String.format("%02d", centavos) + "/100";
+        return letras + sufijo;
     }
 
     static String enLetras(long numero) {

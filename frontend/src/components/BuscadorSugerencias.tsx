@@ -156,11 +156,7 @@ export function BuscadorSugerencias<T>({
               id={`${id}-op-${i}`}
               role="option"
               aria-selected={i === activo}
-              className={
-                i === activo
-                  ? 'cursor-pointer rounded-sm bg-accent px-3 py-2 text-accent-foreground'
-                  : 'cursor-pointer rounded-sm px-3 py-2'
-              }
+              className="opcion-sugerida cursor-pointer rounded-sm px-3 py-2"
               onMouseDown={e => e.preventDefault()}
               onClick={() => elegir(item)}
             >

@@ -46,6 +46,8 @@ services:
       VITE_AUTH_TARGET: http://authcore:8081
       VITE_DOMAIN_TARGET: http://domain:8085
       VITE_USE_POLLING: "false"
+      VITE_CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME:-}
+      VITE_CLOUDINARY_UPLOAD_PRESET: ${CLOUDINARY_UPLOAD_PRESET:-}
     volumes:
       - ./frontend:/app
       # Anónimo: tapa los node_modules del host y se siembra desde la imagen.

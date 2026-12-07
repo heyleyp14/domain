@@ -39,19 +39,19 @@ function DetalleCompra({ compra, onCerrar }: { compra: CompraResponse; onCerrar:
         <Button type="button" variant="secondary" onClick={onCerrar}>Cerrar</Button>
       </div>
 
-      <div className="overflow-x-auto rounded-md border border-border">
+      <div className="overflow-x-auto rounded-md border border-[var(--control)]">
         <table className="w-full min-w-[520px] text-sm">
           <caption className="sr-only">Líneas de la compra {compra.codigo}</caption>
-          <thead className="bg-muted/50 text-muted-foreground">
+          <thead className="bg-[var(--raised)] text-[var(--text)]">
             <tr>
-              <th className="px-3 py-2 text-left font-medium">Código</th>
-              <th className="px-3 py-2 text-left font-medium">Producto</th>
-              <th className="px-3 py-2 text-right font-medium">Cantidad</th>
-              <th className="px-3 py-2 text-right font-medium">Precio unitario</th>
-              <th className="px-3 py-2 text-right font-medium">Total</th>
+              <th className="px-3 py-2 text-left font-semibold">Código</th>
+              <th className="px-3 py-2 text-left font-semibold">Producto</th>
+              <th className="px-3 py-2 text-right font-semibold">Cantidad</th>
+              <th className="px-3 py-2 text-right font-semibold">Precio unitario</th>
+              <th className="px-3 py-2 text-right font-semibold">Total</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-border">
+          <tbody className="divide-y divide-[var(--control)]/60">
             {compra.lineas.map(l => (
               <tr key={l.codigo}>
                 <td className="px-3 py-2">{l.codigo}</td>
@@ -200,7 +200,7 @@ export function Compras() {
           <h1 className="text-2xl font-bold tracking-tight">Compras a proveedores</h1>
           <p className="text-sm text-muted-foreground">Registra y consulta las compras de tu negocio.</p>
         </div>
-        <Button type="button" onClick={() => navigate('/compras/nueva')}>
+        <Button type="button" variant="brand" onClick={() => navigate('/compras/nueva')}>
           + Registrar compra
         </Button>
       </header>
@@ -229,7 +229,9 @@ export function Compras() {
         <Card className="flex items-start justify-between gap-3 p-4">
           <div className="flex flex-col gap-1">
             <p className="text-sm text-muted-foreground">Total comprado este mes</p>
-            <p className="text-2xl font-bold tabular-nums">{resumen ? formatearPesos(resumen.totalDelMes) : '—'}</p>
+            <p className={`text-2xl font-bold tabular-nums ${resumen ? 'text-[var(--hue)]' : 'text-muted-foreground'}`}>
+              {resumen ? formatearPesos(resumen.totalDelMes) : '—'}
+            </p>
           </div>
           <DollarSign className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
         </Card>
@@ -293,7 +295,7 @@ export function Compras() {
             </CampoSelect>
             <Button
               type="button"
-              variant="outline"
+              variant="brandOutline"
               className="h-11 w-full lg:w-auto"
               onClick={limpiar}
               disabled={!puedeLimpiar}
@@ -314,60 +316,64 @@ export function Compras() {
           <p className="text-sm text-muted-foreground">No hay compras con esos filtros</p>
         )}
         {compras.length > 0 && (
-          <div className="overflow-x-auto rounded-lg border border-border">
-            <table aria-label="Historial de compras" className="w-full text-sm">
-              <thead className="bg-muted/50 text-muted-foreground">
-                <tr>
-                  <th className="px-3 py-2 text-left font-medium">Compra</th>
-                  <th className="px-3 py-2 text-left font-medium">Proveedor</th>
-                  <th className="px-3 py-2 text-center font-medium">Productos</th>
-                  <th className="px-3 py-2 text-right font-medium">Total</th>
-                  <th className="px-3 py-2 text-left font-medium">Registró</th>
-                  <th className="px-3 py-2 text-right font-medium"><span className="sr-only">Acciones</span></th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {compras.map(c => (
-                  <tr key={c.codigo}>
-                    <td className="px-3 py-2">
-                      <div className="flex flex-col">
-                        <span className="font-medium">{c.codigo}</span>
-                        <span className="text-xs text-muted-foreground">{formatearDia(c.fecha)}</span>
-                      </div>
-                    </td>
-                    <td className="px-3 py-2">{c.proveedorNombre}</td>
-                    <td className="px-3 py-2 text-center tabular-nums">{c.lineas.length}</td>
-                    <td className="px-3 py-2 text-right tabular-nums">{formatearPesos(c.total)}</td>
-                    <td className="px-3 py-2">
-                      <div className="flex items-center gap-2">
-                        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-muted text-xs font-medium uppercase" aria-hidden="true">
-                          {c.registradaPor.charAt(0)}
-                        </span>
-                        <span>{c.registradaPor}</span>
-                      </div>
-                    </td>
-                    <td className="px-3 py-2 text-right">
-                      <Button type="button" variant="outline" size="sm" onClick={() => setDetalle(c)}>
-                        <Eye aria-hidden="true" />
-                        Ver
-                      </Button>
-                    </td>
+          <Card className="overflow-hidden">
+            <div className="overflow-x-auto">
+              <table aria-label="Historial de compras" className="w-full text-sm">
+                <thead className="bg-[var(--raised)] text-[var(--text)]">
+                  <tr>
+                    <th className="px-3 py-3 text-left font-semibold">Compra</th>
+                    <th className="px-3 py-3 text-left font-semibold">Proveedor</th>
+                    <th className="px-3 py-3 text-center font-semibold">Productos</th>
+                    <th className="px-3 py-3 text-right font-semibold">Total</th>
+                    <th className="px-3 py-3 text-left font-semibold">Registró</th>
+                    <th className="px-3 py-3 text-right font-semibold"><span className="sr-only">Acciones</span></th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-        {resultado && compras.length > 0 && (
-          <Paginador
-            variante="numerada"
-            tamano={resultado.tamano}
-            pagina={resultado.pagina}
-            totalPaginas={resultado.totalPaginas}
-            total={resultado.total}
-            etiqueta={resultado.total === 1 ? 'compra' : 'compras'}
-            onCambiar={irAPagina}
-          />
+                </thead>
+                <tbody className="divide-y divide-[var(--control)]/60">
+                  {compras.map(c => (
+                    <tr key={c.codigo} className="hover:bg-[var(--raised)]/50">
+                      <td className="px-3 py-3">
+                        <div className="flex flex-col">
+                          <span className="font-medium">{c.codigo}</span>
+                          <span className="text-xs text-muted-foreground">{formatearDia(c.fecha)}</span>
+                        </div>
+                      </td>
+                      <td className="px-3 py-3">{c.proveedorNombre}</td>
+                      <td className="px-3 py-3 text-center tabular-nums">{c.lineas.length}</td>
+                      <td className="px-3 py-3 text-right tabular-nums">{formatearPesos(c.total)}</td>
+                      <td className="px-3 py-3">
+                        <div className="flex items-center gap-2">
+                          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-muted text-xs font-medium uppercase" aria-hidden="true">
+                            {c.registradaPor.charAt(0)}
+                          </span>
+                          <span>{c.registradaPor}</span>
+                        </div>
+                      </td>
+                      <td className="px-3 py-3 text-right">
+                        <Button type="button" variant="brandOutline" size="sm" onClick={() => setDetalle(c)}>
+                          <Eye aria-hidden="true" />
+                          Ver
+                        </Button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {resultado && (
+              <div className="border-t border-[var(--control)]/60 px-4 py-3">
+                <Paginador
+                  variante="numerada"
+                  tamano={resultado.tamano}
+                  pagina={resultado.pagina}
+                  totalPaginas={resultado.totalPaginas}
+                  total={resultado.total}
+                  etiqueta={resultado.total === 1 ? 'compra' : 'compras'}
+                  onCambiar={irAPagina}
+                />
+              </div>
+            )}
+          </Card>
         )}
       </section>
     </section>

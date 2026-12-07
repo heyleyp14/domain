@@ -44,9 +44,9 @@
         .marca-dato { color: #57534e; font-size: 7.6pt; margin-top: 1.5pt; }
         .documento { text-align: right; width: 42%; }
         .documento .etiqueta { font-family: Lato; font-weight: 700; font-size: 6.6pt; letter-spacing: 0.7pt;
-                                text-transform: uppercase; color: #78716c; }
+                                text-transform: uppercase; color: #6d28d9; }
         .documento .numero { font-family: Lato; font-weight: 700; font-size: 18pt; letter-spacing: -0.3pt;
-                             margin: 1pt 0 2pt; }
+                             margin: 1pt 0 2pt; color: #6d28d9; }
         .documento .fecha { color: #57534e; font-size: 8pt; }
         .estado { display: inline-block; margin-top: 5pt; padding: 2pt 8pt; border: 0.8pt solid;
                   font-family: Lato; font-weight: 700; font-size: 6.6pt; letter-spacing: 0.7pt;
@@ -54,7 +54,7 @@
         .estado-emitida { color: #166534; background: #f0fdf4; border-color: #bbf7d0; }
         .estado-anulada { color: #991b1b; background: #fef2f2; border-color: #fecaca; }
 
-        .regla { border-top: 1.6pt solid #1c1917; margin-top: 9pt; }
+        .regla { border-top: 1.6pt solid #6d28d9; margin-top: 9pt; }
 
         .anulada { border: 1pt solid #fecaca; background: #fef2f2; color: #991b1b;
                    padding: 6pt 9pt; margin-top: 10pt; }
@@ -63,15 +63,15 @@
 
         table.partes { width: 100%; margin-top: 12pt; }
         table.partes td { vertical-align: top; }
-        .tarjeta { width: 48%; background: #fafaf9; border: 0.6pt solid #e7e5e4; padding: 8pt 10pt; }
+        .tarjeta { width: 48%; background: #faf5ff; border: 0.6pt solid #ddd6fe; padding: 8pt 10pt; }
         .hueco { width: 4%; }
         .destacado { font-weight: 700; font-size: 10pt; margin-top: 2pt; }
 
         table.lineas { width: 100%; margin-top: 13pt; -fs-table-paginate: paginate; }
-        table.lineas thead th { background: #f5f5f4; border-top: 0.8pt solid #d6d3d1;
-                                border-bottom: 0.8pt solid #d6d3d1; padding: 5pt 5pt;
+        table.lineas thead th { background: #f5f3ff; border-top: 0.8pt solid #ddd6fe;
+                                border-bottom: 0.8pt solid #ddd6fe; padding: 5pt 5pt;
                                 font-family: Lato; font-weight: 700; font-size: 6.6pt;
-                                letter-spacing: 0.5pt; text-transform: uppercase; color: #57534e;
+                                letter-spacing: 0.5pt; text-transform: uppercase; color: #5b21b6;
                                 text-align: left; }
         table.lineas thead th.num { text-align: right; }
         table.lineas tbody td { border-bottom: 0.5pt solid #e7e5e4; padding: 5pt 5pt; vertical-align: top; }
@@ -81,18 +81,18 @@
 
         table.totales { width: 100%; margin-top: 8pt; }
         .totales .vacio { width: 58%; }
-        .panel { width: 42%; border: 0.6pt solid #e7e5e4; background: #fafaf9; padding: 7pt 10pt; }
+        .panel { width: 42%; border: 0.6pt solid #ddd6fe; background: #f5f3ff; padding: 7pt 10pt; }
         table.panel-totales { width: 100%; }
         table.panel-totales td { padding: 2pt 0; }
         .rotulo-total { color: #57534e; font-size: 8pt; }
-        table.panel-totales tr.fila-total td { border-top: 1.4pt solid #1c1917; padding-top: 5pt;
-                                               font-weight: 700; font-size: 11pt; }
+        table.panel-totales tr.fila-total td { border-top: 1.4pt solid #6d28d9; padding-top: 5pt;
+                                               font-weight: 700; font-size: 11pt; color: #5b21b6; }
 
-        .letras { margin-top: 10pt; border: 0.6pt solid #e7e5e4; padding: 6pt 9pt; background: #ffffff; }
+        .letras { margin-top: 10pt; border: 0.6pt solid #ddd6fe; padding: 6pt 9pt; background: #ffffff; }
         .letras-texto { font-weight: 700; font-size: 8.6pt; }
         .letras .rotulo { margin-right: 3pt; }
 
-        .pie { margin-top: 18pt; border-top: 0.6pt solid #d6d3d1; padding-top: 6pt;
+        .pie { margin-top: 18pt; border-top: 0.6pt solid #ddd6fe; padding-top: 6pt;
                color: #78716c; font-size: 7pt; }
         .pie table { width: 100%; }
         .pie td { vertical-align: top; }
@@ -181,10 +181,10 @@
         <td class="codigo" th:text="${linea.codigo}">P-1</td>
         <td class="producto" th:text="${linea.nombre}">Producto</td>
         <td class="num" th:text="${linea.cantidad}">1</td>
-        <td class="num" th:text="${linea.precio}">$ 0,00</td>
-        <td class="num" th:text="${linea.subtotal}">$ 0,00</td>
-        <td class="num" th:text="${linea.iva}">$ 0,00</td>
-        <td class="num" th:text="${linea.total}">$ 0,00</td>
+        <td class="num" th:text="${linea.precio}">$ 0</td>
+        <td class="num" th:text="${linea.subtotal}">$ 0</td>
+        <td class="num" th:text="${linea.iva}">$ 0</td>
+        <td class="num" th:text="${linea.total}">$ 0</td>
     </tr>
     </tbody>
 </table>
@@ -196,15 +196,15 @@
             <table class="panel-totales">
                 <tr>
                     <td class="rotulo-total">Subtotal</td>
-                    <td class="num" th:text="${factura.subtotal}">$ 0,00</td>
+                    <td class="num" th:text="${factura.subtotal}">$ 0</td>
                 </tr>
                 <tr>
                     <td class="rotulo-total">IVA</td>
-                    <td class="num" th:text="${factura.iva}">$ 0,00</td>
+                    <td class="num" th:text="${factura.iva}">$ 0</td>
                 </tr>
                 <tr class="fila-total">
                     <td>Total</td>
-                    <td class="num" th:text="${factura.total}">$ 0,00</td>
+                    <td class="num" th:text="${factura.total}">$ 0</td>
                 </tr>
             </table>
         </td>
@@ -213,7 +213,7 @@
 
 <div class="letras">
     <span class="rotulo">Total en letras</span>
-    <span class="letras-texto" th:text="|Son: ${factura.totalEnLetras}|">Son: cero pesos con 00/100</span>
+    <span class="letras-texto" th:text="|Son: ${factura.totalEnLetras}|">Son: cero pesos</span>
     <span class="muted">M/CTE</span>
 </div>
 

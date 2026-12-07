@@ -38,7 +38,7 @@ function ControlesCantidad({ linea, onAjustar, onFijar, registrar }: ControlesCa
   return (
     <div className="flex flex-col items-end gap-1">
       <div className="flex items-center gap-1">
-        <Button type="button" variant="outline" size="icon" className="h-11 w-11"
+        <Button type="button" variant="dangerOutline" size="icon" className="h-11 w-11"
           onClick={() => onAjustar(codigo, -1)} aria-label={`Disminuir cantidad de ${codigo}`}>
           <Minus className="h-4 w-4" />
         </Button>
@@ -54,7 +54,7 @@ function ControlesCantidad({ linea, onAjustar, onFijar, registrar }: ControlesCa
           onChange={e => onFijar(codigo, Number(e.target.value))}
           className="h-11 w-16 rounded-md border border-input bg-background text-center text-sm tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         />
-        <Button type="button" variant="outline" size="icon" className="h-11 w-11"
+        <Button type="button" variant="successOutline" size="icon" className="h-11 w-11"
           onClick={() => onAjustar(codigo, 1)} aria-label={`Aumentar cantidad de ${codigo}`}>
           <Plus className="h-4 w-4" />
         </Button>
@@ -234,7 +234,7 @@ export function Carrito() {
           factura={factura}
           pagina={paginaFactura}
           onCambiarPagina={setPaginaFactura}
-          acciones={<Button type="button" variant="secondary" onClick={nuevaVenta} autoFocus>Nueva venta</Button>}
+          acciones={<Button type="button" variant="brandSecondary" onClick={nuevaVenta} autoFocus>Nueva venta</Button>}
         />
       </section>
     )
@@ -267,7 +267,7 @@ export function Carrito() {
           <p className="max-w-sm text-sm text-muted-foreground">
             Vuelve al catálogo y añade productos con el botón «Añadir».
           </p>
-          <Button asChild variant="secondary">
+          <Button asChild variant="brandSecondary">
             <Link to="/vender" ref={enlaceVacio}>Ver productos</Link>
           </Button>
         </Card>
@@ -276,7 +276,7 @@ export function Carrito() {
           <Card className="min-w-0 overflow-hidden shadow-none">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3">
               <h2 className="text-base font-semibold">Productos seleccionados</h2>
-              <Button asChild type="button" variant="outline" size="sm">
+              <Button asChild type="button" variant="successOutline" size="sm">
                 <Link to="/vender">
                   <Plus className="h-4 w-4" aria-hidden="true" />
                   Añadir productos
@@ -305,7 +305,7 @@ export function Carrito() {
                       </div>
                     </div>
                     <div className="mt-3 flex items-end justify-between gap-3">
-                      <Button type="button" variant="ghost" className="h-11 px-3 text-muted-foreground"
+                      <Button type="button" variant="dangerGhost" className="h-11 px-3 text-muted-foreground"
                         onClick={() => quitarLinea(l.producto.codigo)}
                         aria-label={`Quitar ${l.producto.codigo}`}>
                         <Trash2 className="h-4 w-4" aria-hidden="true" />
@@ -319,7 +319,7 @@ export function Carrito() {
             ) : (
               <div className="overflow-x-auto">
                 <table aria-label="Carrito" className="w-full min-w-[560px] text-sm">
-                  <thead className="border-b border-border text-left text-xs text-muted-foreground">
+                  <thead className="bg-muted/50 text-muted-foreground">
                     <tr>
                       <th className="px-4 py-3 font-medium">Producto</th>
                       <th className="px-4 py-3 text-right font-medium">Precio unit.</th>
@@ -346,7 +346,7 @@ export function Carrito() {
                         </td>
                         <td className="px-4 py-3 text-right tabular-nums">{formatearPesos(subtotalDe(l))}</td>
                         <td className="px-4 py-3 text-right">
-                          <Button type="button" variant="ghost" size="icon" className="h-11 w-11 text-muted-foreground"
+                          <Button type="button" variant="dangerGhost" size="icon" className="h-11 w-11 text-muted-foreground"
                             onClick={() => quitarLinea(l.producto.codigo)}
                             aria-label={`Quitar ${l.producto.codigo}`}>
                             <Trash2 className="h-4 w-4" />
@@ -388,7 +388,7 @@ export function Carrito() {
                 </div>
               ) : (
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <Button ref={botonLimpiar} type="button" variant="ghost" className="h-11 px-3 text-muted-foreground"
+                  <Button ref={botonLimpiar} type="button" variant="dangerGhost" className="h-11 px-3 text-muted-foreground"
                     onClick={() => setConfirmandoLimpiar(true)}>
                     <Trash2 className="h-4 w-4" aria-hidden="true" />
                     Vaciar carrito
@@ -423,13 +423,13 @@ export function Carrito() {
                       error={errores.clienteDireccion} maxLength={150}
                       onChange={e => cambiarCliente('clienteDireccion', e.target.value)} />
                     <button type="button"
-                      className="w-fit text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+                      className="w-fit text-sm text-muted-foreground underline-offset-4 hover:text-destructive hover:underline"
                       onClick={() => { cambiarCliente('clienteDireccion', ''); setMostrarDireccion(false) }}>
                       Quitar dirección
                     </button>
                   </div>
                 ) : (
-                  <Button type="button" variant="ghost" className="w-fit px-0 hover:bg-transparent"
+                  <Button type="button" variant="successGhost" className="w-fit"
                     onClick={() => setMostrarDireccion(true)}>
                     <Plus className="h-4 w-4" aria-hidden="true" />
                     Añadir dirección (opcional)
@@ -455,7 +455,7 @@ export function Carrito() {
                 <p className="text-xs leading-relaxed text-muted-foreground">
                   El total oficial se calculará al confirmar la venta.
                 </p>
-                <Button type="submit" size="lg" className="w-full" disabled={enviando}>
+                <Button type="submit" variant="brand" size="lg" className="w-full" disabled={enviando}>
                   {enviando ? 'Registrando venta...' : (
                     <>
                       Confirmar venta

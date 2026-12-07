@@ -13,6 +13,8 @@ import com.openhtmltopdf.pdfboxout.PdfRendererBuilder;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Base64;
@@ -131,7 +133,8 @@ public class GeneradorPdfAdapter implements GeneradorPdfPort {
     }
 
     private static String moneda(Dinero dinero) {
-        return "$ " + String.format(COLOMBIA, "%,.2f", dinero.valor());
+        BigDecimal pesos = dinero.valor().setScale(0, RoundingMode.HALF_UP);
+        return "$ " + String.format(COLOMBIA, "%,.0f", pesos);
     }
 
     private static String texto(String valor) {
@@ -157,11 +160,11 @@ public class GeneradorPdfAdapter implements GeneradorPdfPort {
     }
 
     private static String cargarLogo() {
-        try (InputStream entrada = GeneradorPdfAdapter.class.getResourceAsStream("/images/logo.jpg")) {
+        try (InputStream entrada = GeneradorPdfAdapter.class.getResourceAsStream("/images/logo-murano.png")) {
             if (entrada == null) {
                 return null;
             }
-            return "data:image/jpeg;base64," + Base64.getEncoder().encodeToString(entrada.readAllBytes());
+            return "data:image/png;base64," + Base64.getEncoder().encodeToString(entrada.readAllBytes());
         } catch (IOException e) {
             return null;
         }

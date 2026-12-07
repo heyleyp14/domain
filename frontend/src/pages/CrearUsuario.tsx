@@ -1,36 +1,100 @@
-import { useState, type FormEvent } from 'react'
+import { EtiquetaRol } from '@/components/EtiquetaRol'
+import { Camera, ShieldCheck } from 'lucide-react'
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ShieldCheck } from 'lucide-react'
+import { subirImagenRegistro, validarImagen } from '../api/cloudinary'
 import { ApiError } from '../api/client'
-import { crearUsuario } from '../api/usuarios'
+import { crearUsuarioComoAdmin } from '../api/usuarios'
 import { CampoTexto } from '../components/Campo'
 import { MensajeError } from '../components/FormFields'
 import { Button } from '../components/ui/button'
 import { Card } from '../components/ui/card'
-import { validarUsuario, type ErroresUsuario } from '../lib/validacion'
+import { validarEmailOpcional, validarUsuario, type ErroresUsuario } from '../lib/validacion'
 
-/** Creates a user through AuthCore's public registration (HU-1, HU-3). ADMIN only via <SoloAdmin>. */
+function crearVistaPrevia(archivo: File): string | null {
+  return typeof URL.createObjectURL === 'function' ? URL.createObjectURL(archivo) : null
+}
+
+function revocarVistaPrevia(url: string | null) {
+  if (url && typeof URL.revokeObjectURL === 'function') URL.revokeObjectURL(url)
+}
+
+/** Creates a user from the admin panel. The email is optional; the new user always starts as USER. */
 export function CrearUsuario() {
   const navigate = useNavigate()
   const [username, setUsername] = useState('')
+  const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [repetir, setRepetir] = useState('')
+  const [foto, setFoto] = useState<File | null>(null)
+  const [vistaPrevia, setVistaPrevia] = useState<string | null>(null)
+  const [errorFoto, setErrorFoto] = useState<string | null>(null)
   const [errores, setErrores] = useState<ErroresUsuario>({})
   const [error, setError] = useState<string | null>(null)
   const [enviando, setEnviando] = useState(false)
+  const inputFotoRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => () => revocarVistaPrevia(vistaPrevia), [vistaPrevia])
+
+  const inicial = (username.trim() || 'U').charAt(0).toUpperCase()
+
+  const elegirFoto = (e: ChangeEvent<HTMLInputElement>) => {
+    const archivo = e.target.files?.[0]
+    e.target.value = ''
+    if (!archivo) return
+    const errorLocal = validarImagen(archivo)
+    if (errorLocal) {
+      setErrorFoto(errorLocal)
+      return
+    }
+    setErrorFoto(null)
+    setError(null)
+    setFoto(archivo)
+    revocarVistaPrevia(vistaPrevia)
+    setVistaPrevia(crearVistaPrevia(archivo))
+  }
+
+  const quitarFoto = () => {
+    revocarVistaPrevia(vistaPrevia)
+    setVistaPrevia(null)
+    setFoto(null)
+    setErrorFoto(null)
+  }
 
   const enviar = async (e: FormEvent) => {
     e.preventDefault()
     setError(null)
-    const locales = validarUsuario(username, password, repetir)
+    const locales: ErroresUsuario = { ...validarUsuario(username, password, repetir) }
+    const correo = validarEmailOpcional(email)
+    if (correo) locales.email = correo
     setErrores(locales)
     if (Object.values(locales).some(Boolean)) return
     setEnviando(true)
+
+    let imageUrl: string | undefined
+    if (foto) {
+      try {
+        imageUrl = await subirImagenRegistro(foto)
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'No se pudo subir la foto. Intenta de nuevo.')
+        setEnviando(false)
+        return
+      }
+    }
+
     try {
-      const creado = await crearUsuario(username.trim(), password)
+      const creado = await crearUsuarioComoAdmin(
+        username.trim(),
+        password,
+        email.trim() || undefined,
+        imageUrl,
+      )
       navigate('/usuarios', { state: { usuario: creado.username } })
     } catch (err) {
-      if (err instanceof ApiError && err.status === 409) setErrores({ username: err.message })
+      if (err instanceof ApiError && err.status === 409) {
+        const campo = err.message.toLowerCase().includes('correo') ? 'email' : 'username'
+        setErrores({ [campo]: err.message })
+      } else if (err instanceof ApiError) setError(err.message)
       else setError(err instanceof Error ? err.message : 'No se pudo crear el usuario')
     } finally {
       setEnviando(false)
@@ -62,16 +126,60 @@ export function CrearUsuario() {
 
             <MensajeError mensaje={error} />
 
+            <div className="flex items-center gap-4">
+              <div className="shrink-0">
+                {vistaPrevia ? (
+                  <img src={vistaPrevia} alt="Vista previa de la foto de perfil"
+                    className="h-16 w-16 rounded-full border border-border object-cover" />
+                ) : (
+                  <div aria-hidden="true"
+                    className="flex h-16 w-16 items-center justify-center rounded-full border border-border bg-muted text-xl font-bold text-muted-foreground">
+                    {inicial}
+                  </div>
+                )}
+              </div>
+              <div className="flex min-w-0 flex-col gap-1">
+                <div className="flex flex-wrap gap-2">
+                  <Button type="button" variant="outline" size="sm" onClick={() => inputFotoRef.current?.click()} disabled={enviando}>
+                    <Camera aria-hidden="true" />
+                    {vistaPrevia ? 'Cambiar foto' : 'Subir foto'}
+                  </Button>
+                  {vistaPrevia && (
+                    <Button type="button" variant="dangerGhost" size="sm" onClick={quitarFoto} disabled={enviando}>
+                      Quitar
+                    </Button>
+                  )}
+                </div>
+                <p className="text-xs text-muted-foreground">JPG, PNG o WebP. Máximo 2 MB. Opcional.</p>
+              </div>
+              <input
+                ref={inputFotoRef}
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                className="sr-only"
+                aria-label="Subir foto de perfil"
+                onChange={elegirFoto}
+                disabled={enviando}
+              />
+            </div>
+            {errorFoto && <p role="alert" className="text-xs text-destructive">{errorFoto}</p>}
+
             <CampoTexto id="usuario-username" label="Usuario" value={username} error={errores.username}
-              autoComplete="username" autoFocus
+              ayuda="Entre 3 y 50 caracteres, sin espacios"
+              autoComplete="username" autoFocus disabled={enviando}
               onChange={e => { setUsername(e.target.value); setErrores(x => ({ ...x, username: undefined })) }} />
+
+            <CampoTexto id="usuario-email" label="Correo electrónico" type="email" value={email} error={errores.email}
+              ayuda="Opcional. Si lo indicas, el usuario deberá verificarlo antes de iniciar sesión"
+              autoComplete="email" disabled={enviando}
+              onChange={e => { setEmail(e.target.value); setErrores(x => ({ ...x, email: undefined })) }} />
 
             <div className="grid gap-4 sm:grid-cols-2">
               <CampoTexto id="usuario-password" label="Contraseña" type="password" value={password} error={errores.password}
-                autoComplete="new-password" ayuda="Mínimo 8 caracteres, con letras y números"
+                autoComplete="new-password" ayuda="Mínimo 8 caracteres, con letras y números" disabled={enviando}
                 onChange={e => { setPassword(e.target.value); setErrores(x => ({ ...x, password: undefined })) }} />
               <CampoTexto id="usuario-repetir" label="Repita la contraseña" type="password" value={repetir} error={errores.repetir}
-                autoComplete="new-password"
+                autoComplete="new-password" disabled={enviando}
                 onChange={e => { setRepetir(e.target.value); setErrores(x => ({ ...x, repetir: undefined })) }} />
             </div>
 
@@ -79,7 +187,7 @@ export function CrearUsuario() {
               <Button type="button" variant="outline" className="w-full sm:w-auto" onClick={() => navigate('/usuarios')}>
                 Cancelar
               </Button>
-              <Button type="submit" className="w-full sm:w-auto" disabled={enviando}>
+              <Button type="submit" variant="brand" className="w-full sm:w-auto" disabled={enviando}>
                 {enviando ? 'Creando...' : 'Crear usuario'}
               </Button>
             </div>
@@ -94,9 +202,7 @@ export function CrearUsuario() {
             </div>
 
             <div className="flex items-center gap-2">
-              <span className="inline-flex items-center rounded-[var(--radius-chip)] bg-[var(--pill-neutral-bg)] px-2 py-0.5 text-xs font-medium text-[var(--pill-neutral-ink)]">
-                USER
-              </span>
+              <EtiquetaRol rol="USER" />
               <span className="text-sm">Vendedor</span>
             </div>
 

@@ -144,7 +144,7 @@ export function ExploradorProductos({ onElegir, codigoSeleccionado }: Props) {
           <p className="text-sm text-muted-foreground">
             Prueba con otro nombre o código, o limpia los filtros para ver el catálogo completo.
           </p>
-          <Button type="button" variant="secondary" className="h-11 px-3" onClick={limpiar}>
+          <Button type="button" variant="brandSecondary" className="h-11 px-3" onClick={limpiar}>
             Limpiar búsqueda y filtros
           </Button>
         </div>
@@ -163,8 +163,8 @@ export function ExploradorProductos({ onElegir, codigoSeleccionado }: Props) {
                     aria-label={`Comparar ${p.codigo}: ${p.nombre}`}
                     aria-current={seleccionado ? 'true' : undefined}
                     className={cn(
-                      'flex min-h-11 w-full items-center gap-3 border-l-2 border-transparent px-3 py-2.5 text-left transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
-                      seleccionado && 'border-primary bg-[var(--raised)]',
+                      'flex min-h-11 w-full cursor-pointer items-center gap-3 border-l-2 border-transparent px-3 py-2.5 text-left transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
+                      seleccionado && 'border-[var(--hue)] bg-[var(--pill-info-bg)]',
                       !p.activo && !seleccionado && 'bg-muted/40',
                     )}
                   >
@@ -181,7 +181,13 @@ export function ExploradorProductos({ onElegir, codigoSeleccionado }: Props) {
                         )}
                       </span>
                     </span>
-                    <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                    <ChevronRight
+                      className={cn(
+                        'h-4 w-4 shrink-0',
+                        seleccionado ? 'text-[var(--hue)]' : 'text-muted-foreground',
+                      )}
+                      aria-hidden="true"
+                    />
                   </button>
                 </li>
               )

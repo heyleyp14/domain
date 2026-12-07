@@ -24,7 +24,7 @@ import org.springframework.context.annotation.Primary;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Verifica que el seed borra todo lo existente y crea 20 registros por entidad, con datos del día. */
+/** Verifica que el seed borra todo lo existente y crea 100 registros por entidad, con datos del día. */
 @SpringBootTest
 class SeedServiceTest {
 
@@ -58,22 +58,25 @@ class SeedServiceTest {
     private NumeracionFacturaJpaRepository numeracionJpa;
 
     @Test
-    void ejecutarSeedInserta20RegistrosPorEntidad() {
+    void ejecutarSeedInserta100RegistrosPorEntidad() {
         SeedResult result = seed.ejecutar();
 
         // Cantidades devueltas
-        assertThat(result.proveedores()).isEqualTo(20);
-        assertThat(result.productos()).isEqualTo(20);
-        assertThat(result.compras()).isEqualTo(20);
-        assertThat(result.facturas()).isEqualTo(20);
+        assertThat(result.proveedores()).isEqualTo(100);
+        assertThat(result.productos()).isEqualTo(100);
+        assertThat(result.compras()).isEqualTo(100);
+        assertThat(result.facturas()).isEqualTo(100);
 
         // Registros en la base
-        assertThat(proveedorJpa.count()).isEqualTo(20);
-        assertThat(productoJpa.count()).isEqualTo(20);
-        assertThat(compraJpa.count()).isEqualTo(20);
-        assertThat(facturaJpa.count()).isEqualTo(20);
+        assertThat(proveedorJpa.count()).isEqualTo(100);
+        assertThat(productoJpa.count()).isEqualTo(100);
+        assertThat(compraJpa.count()).isEqualTo(100);
+        assertThat(facturaJpa.count()).isEqualTo(100);
         assertThat(facturaJpa.findAll())
                 .allMatch(f -> f.getPdfUrl() != null && f.getPdfUrl().startsWith("https://"));
+        assertThat(productoJpa.findAll())
+                .allMatch(p -> p.getImagenUrl() != null
+                        && p.getImagenUrl().startsWith("https://res.cloudinary.com/"));
     }
 
     @Test
@@ -94,20 +97,37 @@ class SeedServiceTest {
     }
 
     @Test
+    void elSeedUsaNombresRealesYVariados() {
+        seed.ejecutar();
+
+        List<String> proveedores = proveedorJpa.findAll().stream()
+                .map(p -> p.getNombre()).toList();
+        assertThat(proveedores).hasSize(100).doesNotHaveDuplicates();
+        assertThat(proveedores).noneMatch(n -> n.matches("Ferretería \\d{2}"));
+
+        List<String> clientes = facturaJpa.findAll().stream()
+                .map(f -> f.getClienteNombre()).toList();
+        assertThat(clientes).hasSize(100).doesNotHaveDuplicates();
+        assertThat(clientes).noneMatch(n -> n.matches("Cliente \\d{3}"));
+        assertThat(clientes).anyMatch(n -> n.endsWith("S.A.S."));
+        assertThat(clientes).anyMatch(n -> !n.endsWith("S.A.S."));
+    }
+
+    @Test
     void ejecutarSeedVuelveIdempotente() {
         seed.ejecutar();
         SeedResult segundo = seed.ejecutar();
 
-        assertThat(segundo.proveedores()).isEqualTo(20);
-        assertThat(segundo.productos()).isEqualTo(20);
-        assertThat(segundo.compras()).isEqualTo(20);
-        assertThat(segundo.facturas()).isEqualTo(20);
+        assertThat(segundo.proveedores()).isEqualTo(100);
+        assertThat(segundo.productos()).isEqualTo(100);
+        assertThat(segundo.compras()).isEqualTo(100);
+        assertThat(segundo.facturas()).isEqualTo(100);
 
-        assertThat(proveedorJpa.count()).isEqualTo(20);
-        assertThat(productoJpa.count()).isEqualTo(20);
-        assertThat(compraJpa.count()).isEqualTo(20);
-        assertThat(facturaJpa.count()).isEqualTo(20);
-        // El seed consume numeración 20 veces; puede haber una fila por año si la historia cruza el 31 de diciembre.
-        assertThat(numeracionJpa.findAll().stream().mapToLong(n -> n.getUltimo()).sum()).isEqualTo(20L);
+        assertThat(proveedorJpa.count()).isEqualTo(100);
+        assertThat(productoJpa.count()).isEqualTo(100);
+        assertThat(compraJpa.count()).isEqualTo(100);
+        assertThat(facturaJpa.count()).isEqualTo(100);
+        // El seed consume numeración 100 veces; puede haber una fila por año si la historia cruza el 31 de diciembre.
+        assertThat(numeracionJpa.findAll().stream().mapToLong(n -> n.getUltimo()).sum()).isEqualTo(100L);
     }
 }

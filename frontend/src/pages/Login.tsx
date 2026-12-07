@@ -95,7 +95,7 @@ export function Login() {
             </button>
           </form>
           <p className="login-registro">
-            ¿No tienes cuenta? <Link to="/registro">Crear cuenta</Link>
+            ¿No tienes cuenta? <Link to="/registro" className="enlace-en-texto">Crear cuenta</Link>
           </p>
         </section>
       </div>

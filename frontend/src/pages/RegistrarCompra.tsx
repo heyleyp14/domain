@@ -242,7 +242,7 @@ export function RegistrarCompra() {
                           {formatearPesos(subtotal(l))}
                         </td>
                         <td className="px-3 py-2 text-right">
-                          <Button type="button" variant="ghost" size="icon" aria-label={`Quitar ${l.producto.codigo}`}
+                          <Button type="button" variant="dangerGhost" size="icon" aria-label={`Quitar ${l.producto.codigo}`}
                             onClick={() => quitar(l.producto.codigo)}>
                             <Trash2 className="h-4 w-4" aria-hidden="true" />
                           </Button>
@@ -271,7 +271,7 @@ export function RegistrarCompra() {
             </dl>
             <div className="border-t border-border pt-3">
               <p className="text-sm text-muted-foreground">Total de la compra</p>
-              <p className="text-2xl font-bold tabular-nums">{formatearPesos(estimado)}</p>
+              <p className="text-2xl font-bold tabular-nums text-[var(--hue)]">{formatearPesos(estimado)}</p>
             </div>
             <MensajeError mensaje={error} />
             <Button type="submit" disabled={enviando}>{enviando ? 'Registrando...' : 'Confirmar compra'}</Button>

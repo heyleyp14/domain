@@ -17,11 +17,11 @@ import { paginaValida } from '../lib/paginacion'
 
 const formatoPorcentaje = new Intl.NumberFormat('es-CO', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 
-function TarjetaIndicador({ etiqueta, valor, detalle }: { etiqueta: string; valor: string; detalle?: string }) {
+function TarjetaIndicador({ etiqueta, valor, detalle, destacar }: { etiqueta: string; valor: string; detalle?: string; destacar?: boolean }) {
   return (
     <Card className="flex flex-col gap-1 p-4">
       <p className="text-sm text-muted-foreground">{etiqueta}</p>
-      <p className="text-2xl font-bold tabular-nums">{valor}</p>
+      <p className={destacar ? 'text-2xl font-bold tabular-nums text-[var(--hue)]' : 'text-2xl font-bold tabular-nums'}>{valor}</p>
       {detalle && <p className="text-sm text-muted-foreground">{detalle}</p>}
     </Card>
   )
@@ -153,7 +153,7 @@ export function Comparar() {
                     )}
                   </div>
                 </div>
-                <Button asChild variant="outline" className="shrink-0">
+                <Button asChild variant="brandOutline" className="shrink-0">
                   <Link to={`/productos?q=${encodeURIComponent(comparacion.codigoProducto)}`}>
                     Ver producto
                     <ArrowUpRight aria-hidden="true" />
@@ -170,6 +170,7 @@ export function Comparar() {
                   <div className="grid gap-3 sm:grid-cols-3">
                     <TarjetaIndicador
                       etiqueta="Menor precio vigente"
+                      destacar
                       valor={menorVigente ? formatearPesos(menorVigente.ultimoPrecio) : '—'}
                       detalle={
                         menorVigente
@@ -232,7 +233,7 @@ export function Comparar() {
                                   )}
                                 </td>
                                 <td className="px-3 py-2 text-right">
-                                  <Button asChild variant="outline" size="sm">
+                                  <Button asChild variant="brandOutline" size="sm">
                                     <Link
                                       to={`/compras?producto=${encodeURIComponent(comparacion.codigoProducto)}&proveedorId=${o.proveedorId}`}
                                       aria-label={`Ver compras de ${o.proveedorNombre} de ${comparacion.codigoProducto}`}
@@ -272,7 +273,7 @@ export function Comparar() {
                           <span className="truncate text-sm text-muted-foreground">{o.proveedorNombre}</span>
                           <span className="h-2.5 w-full overflow-hidden rounded-full bg-[var(--raised)]" aria-hidden="true">
                             <span
-                              className={`block h-full rounded-full ${o.esMenor ? 'bg-primary' : 'bg-[var(--muted)]'}`}
+                              className="block h-full rounded-full bg-[var(--hue)]"
                               style={{ width: `${Math.max(2, (o.ultimoPrecio / maxVigente) * 100)}%` }}
                             />
                           </span>

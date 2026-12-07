@@ -1,3 +1,4 @@
+import { EtiquetaRol } from '@/components/EtiquetaRol'
 import { useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { Camera, ShieldCheck } from 'lucide-react'
 import { subirMiImagen } from '../api/usuarios'
@@ -10,12 +11,6 @@ import { Card } from '../components/ui/card'
 const CLAVE_NOMBRE = 'perfil-nombre'
 const MAX_BYTES = 2 * 1024 * 1024
 const TIPOS_PERMITIDOS = ['image/png', 'image/jpeg', 'image/webp']
-
-function claseRol(rol: string) {
-  return rol === 'ADMIN'
-    ? 'bg-[var(--pill-info-bg)] text-[var(--pill-info-ink)]'
-    : 'bg-[var(--pill-positive-bg)] text-[var(--pill-positive-ink)]'
-}
 
 export function Perfil() {
   const { user, actualizarImagen } = useAuth()
@@ -177,10 +172,7 @@ export function Perfil() {
               <p className="text-sm font-medium">Roles</p>
               <div className="flex flex-wrap gap-2">
                 {(user?.roles ?? []).map(r => (
-                  <span key={r}
-                    className={`inline-flex items-center rounded-[var(--radius-chip)] px-2 py-0.5 text-xs font-medium ${claseRol(r)}`}>
-                    {r}
-                  </span>
+                  <EtiquetaRol key={r} rol={r} />
                 ))}
                 {(!user?.roles || user.roles.length === 0) && (
                   <span className="text-sm text-muted-foreground">Sin roles</span>

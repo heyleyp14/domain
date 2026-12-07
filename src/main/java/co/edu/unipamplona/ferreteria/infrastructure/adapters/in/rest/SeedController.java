@@ -11,8 +11,8 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * Endpoint de seed de datos de desarrollo.
  *
- * <p>Reinicia la base (borra todo lo existente) y crea 20 registros por cada entidad principal:
- * proveedores, productos, compras y facturas.</p>
+ * <p>Reinicia la base (borra todo lo existente) y crea 100 registros por cada entidad principal:
+ * proveedores, productos (con imagen real), compras y facturas.</p>
  *
  * <p>Requiere autenticación ADMIN (JWT): @see SeedService. Las facturas generadas publican su PDF
  * en Cloudinary cuando hay credencial o preset configurado.</p>

@@ -63,13 +63,13 @@ export function FacturaDetalle({ factura, acciones, pagina = 1, onCambiarPagina 
               href={factura.pdfUrl}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex min-h-[36px] items-center gap-2 rounded-md border border-border px-3 text-sm font-medium hover:bg-muted"
+              className="inline-flex min-h-[36px] items-center gap-2 rounded-md border border-border px-3 text-sm font-medium hover:border-[var(--hue)]/40 hover:bg-[var(--hue)]/10 hover:text-[var(--hue)]"
             >
               <ExternalLink className="h-4 w-4" aria-hidden="true" />
               Ver PDF en la nube
             </a>
           )}
-          <Button type="button" onClick={() => void descargar()} disabled={descargando}>
+          <Button type="button" className="hover:bg-[var(--hue)]" onClick={() => void descargar()} disabled={descargando}>
             <Download className="h-4 w-4" aria-hidden="true" />
             {descargando ? 'Descargando...' : 'Descargar PDF'}
           </Button>
@@ -140,7 +140,7 @@ export function FacturaDetalle({ factura, acciones, pagina = 1, onCambiarPagina 
           <dt className="text-muted-foreground">IVA</dt>
           <dd className="text-right tabular-nums">{formatearPesos(factura.iva)}</dd>
           <dt className="font-medium">Total</dt>
-          <dd className="text-right text-lg font-bold tabular-nums">{formatearPesos(factura.total)}</dd>
+          <dd className="text-right text-lg font-bold tabular-nums text-[var(--hue)]">{formatearPesos(factura.total)}</dd>
         </dl>
 
         <MensajeError mensaje={error} />

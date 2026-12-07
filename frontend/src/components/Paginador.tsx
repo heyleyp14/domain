@@ -45,9 +45,13 @@ export function Paginador({ pagina, totalPaginas, total, onCambiar, etiqueta = '
                 <Button
                   key={p}
                   type="button"
-                  variant={p === pagina ? 'secondary' : 'ghost'}
+                  variant={p === pagina ? 'outline' : 'ghost'}
                   size="sm"
-                  className="h-9 w-9 p-0 tabular-nums"
+                  className={
+                    p === pagina
+                      ? 'h-9 w-9 border-[var(--hue)] p-0 tabular-nums text-[var(--hue)]!'
+                      : 'h-9 w-9 p-0 tabular-nums'
+                  }
                   aria-current={p === pagina ? 'page' : undefined}
                   onClick={() => onCambiar(p)}
                 >

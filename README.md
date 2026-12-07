@@ -75,27 +75,31 @@ poder abrir la URL del PDF.
 
 La factura se dibuja con una plantilla Thymeleaf (`src/main/resources/templates/factura.html`)
 renderizada a PDF con openhtmltopdf; los datos y totales vienen del dominio. El diseño usa el logo
-de la ferretería (`src/main/resources/images/logo.jpg`) y las fuentes Lato + IBM Plex Mono
+de la ferretería (`src/main/resources/images/logo-murano.png`) y las fuentes Lato + IBM Plex Mono
 (`src/main/resources/fonts`, licencia OFL), e imprime el total en letras. El reporte diario
 (`reporte-diario.html`) comparte la misma identidad visual y paginación.
 
 ## Seed de desarrollo
 
-`POST /api/seed` (ADMIN) reinicia la base y crea 20 proveedores, 20 productos, 20 compras y 20
-facturas con **las fechas del día en que se ejecuta** (hora de Bogotá). No hay tareas automáticas: el
-seed se ejecuta a mano cuando se quiere una demo completa, y cada ejecución deja los datos "de hoy".
+`POST /api/seed` (ADMIN) reinicia la base y crea 100 proveedores, 100 productos (con imágenes reales en
+Cloudinary), 100 compras y 100 facturas con **las fechas del día en que se ejecuta** (hora de Bogotá).
+No hay tareas automáticas: el seed se ejecuta a mano cuando se quiere una demo completa, y cada
+ejecución deja los datos "de hoy".
 
 - 6 productos quedan en stock bajo (0, 0, 1, 2, 3 y 5) para llenar "Stock bajo".
 - Cada producto usa `unidadMedida`; si se omite al crearlo vale `UNIDAD`. Al editar, omitirla conserva
   la unidad actual. Valores permitidos: `UNIDAD`, `CAJA`, `PAQUETE`, `KILOGRAMO`, `GRAMO`, `LITRO`,
   `MILILITRO`, `METRO`, `METRO_CUADRADO` y `PAR`.
 - 7 facturas son de hoy (una anulada) y llenan "Ventas de hoy", "Más vendidos hoy" y el reporte diario.
-- Las otras 13 se reparten entre hace 1 y 25 días, así la gráfica y "Facturas" tienen historia.
-- Las compras van de hace 40 a hace 21 días, para que "Comparar precios" muestre el precio vigente.
+- Las otras 93 se reparten entre hace 1 y 93 días, así la gráfica y "Facturas" tienen historia.
+- Las compras van de hace 90 a hace 1 día, para que "Comparar precios" muestre el precio vigente.
+- Proveedores y clientes de facturas usan nombres realistas y variados (personas y empresas), no
+  series genéricas como `Ferretería 01` o `Cliente 001`.
+- Cada producto lleva una fotografía real de la ferretería alojada en Cloudinary (`imagenUrl`).
 
 Cada factura usa la plantilla nueva y, si Cloudinary está configurado, genera y publica su PDF en
-`pdfUrl`; sin Cloudinary el seed funciona igual y deja `pdfUrl` nulo. La ejecución tarda unos 20–25 s
-por las 20 subidas.
+`pdfUrl`; sin Cloudinary el seed funciona igual y deja `pdfUrl` nulo. La ejecución tarda algo más de un
+minuto por las 100 subidas de PDF.
 
 Para ejecutarlo sin armar el `curl`: `./scripts/seed.sh` (lee `ADMIN_PASSWORD` de `.env`, inicia sesión
 como admin y llama al endpoint).
@@ -127,7 +131,7 @@ cd domain
 ./scripts/verificar-secreto.sh
 docker compose -f docker-compose.yml -f docker-compose.dev.yml build   # una sola vez
 docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d
-./scripts/seed.sh                 # 20 por entidad con las fechas de hoy
+./scripts/seed.sh                 # 100 por entidad con las fechas de hoy
 # http://localhost:8080 → admin / admin123
 ```
 
@@ -166,7 +170,7 @@ docker compose up -d --build
 | Script o documento | Para qué |
 |---|---|
 | `scripts/verificar-authcore.sh` | Criterios de AuthCore que exigen mirar su base y sus logs (BCrypt, sal, contraseña fuera de los logs). Informa las brechas D2 sin fallar |
-| `scripts/seed.sh` | Seed de demostración con las fechas del día: 20 por entidad, ventas de hoy, stock bajo e historia reciente. Reinicia la base |
+| `scripts/seed.sh` | Seed de demostración con las fechas del día: 100 por entidad, ventas de hoy, stock bajo e historia reciente. Reinicia la base |
 | `scripts/respaldo.sh` / `scripts/restaurar.sh` | Respaldo y restauración de las dos bases (RNF-12). Ver `docs-tecnicos/plan-respaldo.md` |
 | `scripts/rendimiento.sh` | Mide la búsqueda con 5.000 productos (RNF-07). **Solo contra una instancia de prueba**. Ver `docs-tecnicos/rendimiento.md` |
 | `scripts/verificar-openapi.py` | Comprueba que las rutas de los controladores y de la especificación OpenAPI coinciden |

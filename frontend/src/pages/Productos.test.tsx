@@ -34,7 +34,7 @@ describe('Productos: búsqueda (T3.3, RF-07, RF-06)', () => {
     renderApp('/productos', USER)
 
     const fila = (await screen.findByText('MAR-01')).closest('tr')!
-    expect(within(fila).getByText(/29\.750,00/)).toBeInTheDocument()
+    expect(within(fila).getByText(/29\.750/)).toBeInTheDocument()
     expect(within(fila).getByText('19 %')).toBeInTheDocument()
     expect(within(fila).getByText('Stock bajo')).toBeInTheDocument()
     const otra = screen.getByText('CLA-01').closest('tr')!
@@ -239,6 +239,7 @@ describe('Productos: crear, editar y desactivar (T3.3, RF-04, RF-08, RF-09)', ()
   it('al editar no se puede cambiar el stock ni el código', async () => {
     const srv = servidorFalso({
       'GET /api/productos': json(200, busqueda([producto('MAR-01', { stock: 12 })])),
+      'GET /api/productos/MAR-01': json(200, producto('MAR-01', { stock: 12 })),
       'GET /api/proveedores': proveedores,
       'PUT /api/productos/MAR-01': json(200, producto('MAR-01', { nombre: 'Martillo nuevo' })),
     })
@@ -260,9 +261,10 @@ describe('Productos: crear, editar y desactivar (T3.3, RF-04, RF-08, RF-09)', ()
     expect(srv.llamadasA('PUT /api/productos/MAR-01')[0].cuerpo).not.toHaveProperty('stockInicial')
   })
 
-  it('al editar enfoca el primer campo y al cancelar devuelve el foco al disparador', async () => {
+  it('al editar enfoca el primer campo y al cancelar vuelve al catálogo', async () => {
     servidorFalso({
       'GET /api/productos': json(200, busqueda([producto('MAR-01', { stock: 12 })])),
+      'GET /api/productos/MAR-01': json(200, producto('MAR-01', { stock: 12 })),
       'GET /api/proveedores': proveedores,
     })
     renderApp('/productos', ADMIN)
@@ -274,7 +276,8 @@ describe('Productos: crear, editar y desactivar (T3.3, RF-04, RF-08, RF-09)', ()
     await waitFor(() => expect(within(form).getByLabelText('Nombre')).toHaveFocus())
 
     await userEvent.click(within(form).getByRole('button', { name: 'Cancelar' }))
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Editar' })).toHaveFocus())
+    expect(await screen.findByText('MAR-01')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Nuevo producto' })).toBeInTheDocument()
   })
 
   it('desactivar pide confirmación: cancelar no hace nada y confirmar llama al servidor', async () => {

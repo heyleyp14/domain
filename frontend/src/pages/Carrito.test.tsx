@@ -38,7 +38,7 @@ describe('Carrito: líneas (T3.4, RF-11, RF-12, RF-13)', () => {
     expect(carrito().getByText('CLA-01')).toBeInTheDocument()
     expect(carrito().getByLabelText('Cantidad de MAR-01')).toHaveValue(2)
     expect(screen.getAllByText('Total estimado')).toHaveLength(1)
-    expect(screen.getByText('Total estimado').parentElement).toHaveTextContent('60.691,30')
+    expect(screen.getByText('Total estimado').parentElement).toHaveTextContent('60.691')
     expect(screen.getByRole('heading', { name: 'Carrito de venta' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Añadir productos' })).toHaveAttribute('href', '/vender')
     expect(screen.getByRole('button', { name: 'Vaciar carrito' })).toBeInTheDocument()

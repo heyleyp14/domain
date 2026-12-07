@@ -18,6 +18,11 @@ export function validarEmail(email: string): string | undefined {
   return undefined
 }
 
+/** El alta desde el panel de admin permite dejar el correo vacío; si se escribe, debe ser válido. */
+export function validarEmailOpcional(email: string): string | undefined {
+  return email.trim() ? validarEmail(email) : undefined
+}
+
 /**
  * HU-1 pide al menos 8 caracteres con letras y números. AuthCore aplica la misma regla, así que la
  * validación local solo adelanta el aviso antes de enviar.
